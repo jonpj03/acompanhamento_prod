@@ -888,7 +888,7 @@ function renderPerson(){
 // TELA REGRAS (restrita)
 // ==============================
 const RULE_ST=['Finalizado','Arquivado','Backlog','Em andamento'],RULE_MODES=['Finalizado','Fila','Validação','Produção'],RULE_AREAS=['Conteúdo','Estúdio','Web','Outros'];
-const rulesUI={tab:'status',profile:'v2',draft:null,dirty:false};
+const rulesUI={tab:'guia',profile:'v2',draft:null,dirty:false};
 const getP=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
 const rulesDraft=()=>rulesUI.draft||(rulesUI.draft=JSON.parse(JSON.stringify(RULES)));
 function initAdmin(){
@@ -919,9 +919,28 @@ function rulesDiag(){
 function renderRules(){
   const root=el('rulesRoot');if(!root)return;
   const d=rulesDraft(),p=rulesUI.profile,t=rulesUI.tab,prof=d.perfis[p];
-  const tabs=[['status','Status'],['listas','Lista → Etapa'],['modos','Modo da lista'],['etapas','Etapas e colunas'],['nomes','Nomes dos cards'],['ignorar','Ignorar'],['semestres','Semestres'],['diag','Diagnóstico']];
+  const tabs=[['guia','Como usar'],['status','Status'],['listas','Lista → Etapa'],['modos','Modo da lista'],['etapas','Etapas e colunas'],['nomes','Nomes dos cards'],['ignorar','Ignorar'],['semestres','Semestres'],['diag','Diagnóstico']];
   const keys=['',...(prof.etapas||[]).map(x=>x.key)];
   const T={
+    guia:()=>`<div class="rl-guide">
+<h3>Como funciona</h3>
+<p>O painel lê o CSV do Trello e usa estas regras para decidir <b>o que está finalizado, em qual etapa cada card está e quem trabalhou nele</b>. Nada aqui altera o Trello.</p>
+<ol><li>Escolha a aba da regra que quer mudar (ex.: <b>Status</b>).</li><li>Edite a tabela. Cada linha é uma regra e a <b>primeira que combinar de cima para baixo vale</b>. Use ↑ ↓ para mudar a ordem, ✕ para excluir e <b>+ Adicionar linha</b> para criar.</li><li>Clique em <b>Aplicar e testar</b>. O painel recalcula na hora, mas só para você, e nada é salvo.</li><li>Confira na aba <b>Diagnóstico</b> se cada lista do Trello foi lida do jeito que você queria.</li><li>Deu certo? Clique em <b>Baixar regras.json</b> e substitua o arquivo no GitHub (<i>Add file → Upload files</i>, mesmo nome). Em 1 ou 2 minutos vale para todos.</li></ol>
+<p><b>Errou?</b> <i>Descartar alterações</i> volta ao que está salvo; <i>Restaurar padrão</i> volta às regras originais do painel. Nada se perde enquanto você não substituir o arquivo no GitHub.</p>
+<h3>Como escrever o texto da regra</h3>
+<ul><li>Escreva o <b>nome da lista do Trello sem acento e em MAIÚSCULAS</b>. Ex.: lista "07 Publicado" → <code>PUBLICADO</code>. Basta um pedaço do nome.</li><li><code>A|B</code> significa "A <b>ou</b> B". Ex.: <code>FINALIZ|PUBLICADO</code>.</li><li><code>^</code> no começo = "começa com". Ex.: <code>^00 DEMANDA</code>. <code>\b</code> = palavra inteira. Ex.: <code>\bWEB\b</code> não pega "WEBINAR".</li><li>Caixa <b>vermelha</b> = texto inválido; a regra é ignorada até você corrigir.</li></ul>
+<h3>Receitas</h3>
+<details><summary>Uma lista nova deve contar como Finalizado</summary><p>Aba <b>Status</b> → <b>+ Adicionar linha</b> → texto: pedaço do nome da lista (ex.: <code>ENTREGUE</code>) → Status: <b>Finalizado</b>. Suba a linha para ficar <b>antes</b> das regras mais amplas. Aplicar e testar → Diagnóstico.</p></details>
+<details><summary>Uma lista deixou de contar como Finalizado</summary><p>Aba <b>Status</b> → exclua a linha ou tire o nome da lista do texto dela (ex.: em <code>FINALIZ|TESTER</code>, apague <code>|TESTER</code>). No 2026/2 hoje qualquer lista com TESTER já conta como Finalizado, por regra de negócio.</p></details>
+<details><summary>Criaram uma lista nova no Trello (nova etapa)</summary><p>1) Aba <b>Etapas e colunas</b>: crie a etapa com a <b>coluna início</b>, <b>coluna fim</b> e <b>responsável</b> exatamente como estão no CSV. 2) Aba <b>Lista → Etapa</b>: ligue o nome da lista a essa etapa. 3) Aba <b>Modo da lista</b>: diga se é Fila, Produção ou Validação. 4) Diagnóstico: as colunas devem aparecer com ✓.</p></details>
+<details><summary>Uma etapa não deve contar nas métricas (ex.: auditoria)</summary><p>É só <b>não ter</b> a etapa em <b>Etapas e colunas</b>. Para etapa de espera (sem minutos), marque <b>Espera</b>.</p></details>
+<details><summary>Mudar a área de uma etapa (Conteúdo, Estúdio, Web, Outros)</summary><p>Aba <b>Etapas e colunas</b> → coluna <b>Área</b>.</p></details>
+<details><summary>Novo semestre (ex.: 2027/2)</summary><p>Aba <b>Semestres</b> → adicione uma linha <b>no topo</b> (o primeiro abre por padrão): ID, nome, perfil <b>v2</b>, o código que aparece no nome dos cards (ex.: <code>27\.2</code>) e os arquivos CSV separados por vírgula. O robô do Trello precisa baixar esses arquivos também; me avise para incluir.</p></details>
+<details><summary>Novo tipo de conteúdo pelo nome do card (como POD ou PEV)</summary><p>Aba <b>Nomes dos cards</b> → Formatos → <b>+ Adicionar linha</b> → Onde procurar: <b>tag</b> (sufixo depois do código), Valor: o sufixo (ex.: <code>PODX</code>), Formato: o nome que aparecerá nos filtros.</p></details>
+<details><summary>Descartar cards que não entram na conta</summary><p>Aba <b>Ignorar</b>: listas ignoradas (ex.: <code>MODELOS</code>), padrão de nome válido e arquivados sem produção.</p></details>
+<h3>Antes de baixar, confira</h3>
+<ul><li>Diagnóstico sem <span class="rl-no">✗</span> nas colunas das etapas.</li><li>Total de cards e finalizados na Visão geral fazem sentido para o que você espera.</li><li>Baixou? Lembre de <b>substituir no GitHub</b>: só então vale para os outros.</li></ul>
+</div>`,
     status:()=>rtable(`perfis.${p}.status`,[{k:'padrao',h:'Se a lista do card contém (regex)',rx:1},{k:'status',h:'Status',sel:RULE_ST}],{padrao:'',status:'Finalizado'},'Lê a lista do card (sem acento, MAIÚSCULAS) de cima para baixo; a <b>primeira</b> regra que bater define o status. <code>@ARQUIVADO</code> = card arquivado no Trello. Se nenhuma bater: Em andamento. Só Backlog e Em andamento ficam "ativos"; o resto conta como Finalizado.'),
     listas:()=>rtable(`perfis.${p}.listas`,[{k:'padrao',h:'Se a lista contém (regex)',rx:1},{k:'etapa',h:'Etapa (chave)',sel:keys},{k:'quadro',h:'Só no quadro',sel:['','Conteúdo','Vídeo']}],{padrao:'',etapa:'',quadro:''},'Define qual etapa (e quais colunas de data/responsável) vale para cada lista. Primeira que bater vale. Etapa vazia = lista sem etapa (ex.: backlog, publicado).'),
     modos:()=>rtable(`perfis.${p}.modos`,[{k:'padrao',h:'Se a lista contém (regex)',rx:1},{k:'modo',h:'Modo',sel:RULE_MODES}],{padrao:'',modo:'Fila'},'Fila = esperando; Produção/Validação = alguém trabalhando; Finalizado. Sem regra que bata: Fila.'),

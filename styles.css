@@ -289,3 +289,7 @@ tbody tr:hover { background: #fbf4f7; }
 .rl-ok{color:#1f7a4d;font-weight:800}.rl-no{color:#d33;font-weight:800}#rlBody h3{margin:16px 0 0;font-size:13px}
 
 .admin-only[hidden]{display:none!important}
+
+.rl-guide{max-width:820px;font-size:13px;line-height:1.55}.rl-guide h3{margin:18px 0 6px;font-size:14px}.rl-guide ol,.rl-guide ul{padding-left:20px;margin:6px 0}.rl-guide li{margin:4px 0}
+.rl-guide code{background:#f4f4f6;border-radius:5px;padding:1px 6px;font-size:12px}.rl-guide details{border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:7px 0;background:#fff}
+.rl-guide summary{cursor:pointer;font-weight:700}.rl-guide details[open]{background:#fcfafb}.rl-guide details p{margin:8px 0 2px}
