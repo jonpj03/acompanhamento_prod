@@ -24,10 +24,11 @@
         <button class="nav-item" data-view="cards"><span>▦</span> Consultar cards</button>
         <button class="nav-item" data-view="productivity"><span>⌁</span> Produtividade</button>
         <button class="nav-item" data-view="person"><span>☺</span> Pessoa</button>
-        <!-- <div class="nav-section-label">OPERAÇÕES</div>
+        <button class="nav-item admin-only" data-view="rules" hidden><span>⚙</span> Regras</button>
+        <div class="nav-section-label">OPERAÇÕES</div>
         <button class="nav-item" data-view="operations"><span>◈</span> Acompanhamento Operações</button>
         <button class="nav-item" data-view="operationsProductivity"><span>⌁</span> Produtividade Operações</button>
-        <button class="nav-item" data-view="operationsTasks"><span>▦</span> Consultar demandas</button> -->
+        <button class="nav-item" data-view="operationsTasks"><span>▦</span> Consultar demandas</button>
       </nav>
 
       <div class="sidebar-footer">
@@ -288,7 +289,9 @@
         </article>
       </section>
 
-            <section class="view" id="view-person">
+            <section class="view" id="view-rules"><div id="rulesRoot"></div></section>
+
+      <section class="view" id="view-person">
         <article class="panel productivity-panel">
           <div class="panel-head table-head">
             <div><h2>Rastreio por pessoa</h2><p>Tudo o que cada pessoa iniciou e concluiu no período, em ordem cronológica.</p></div>

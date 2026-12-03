@@ -279,3 +279,13 @@ tbody tr:hover { background: #fbf4f7; }
 .bi-table td.zero{color:#c3c6cf}
 .bi-table tr.mx-unit{cursor:pointer;background:#fbf3f6}.bi-table tr.mx-unit td:first-child{background:#fbf3f6;color:var(--accent)}
 .bi-table tr.mx-type td:first-child{padding-left:28px;font-weight:500}.bi-table tr.mx-type.hide{display:none}
+
+.rl{width:100%;border-collapse:collapse;font-size:12px}.rl th{font-size:11px;text-align:left;color:var(--muted);padding:6px 8px;background:#fafafb;white-space:nowrap}
+.rl td{padding:4px 6px;border-bottom:1px solid var(--line)}.rl input:not([type=checkbox]),.rl select,.rl-form input:not([type=checkbox]){width:100%;min-width:90px;border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:12px;background:#fff}
+.rl input.bad,.rl-form input.bad{border-color:#d33;background:#fff3f3}.rl-hint{font-size:12px;color:var(--muted);margin:10px 0}.rl-hint code,.rl-hint b{color:var(--text,#17191f)}
+.rl-act{white-space:nowrap}.rl-act button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 7px;cursor:pointer;margin-right:2px}.rl-act button:hover{background:#f4f4f6}
+.rl-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0}.rl-dirty{color:#c77700;font-size:12px;font-weight:700;align-self:center}
+.rl-form{display:grid;gap:10px;max-width:760px}.rl-form label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:var(--muted)}.rl-form .rl-chk{flex-direction:row;align-items:center;gap:6px}
+.rl-ok{color:#1f7a4d;font-weight:800}.rl-no{color:#d33;font-weight:800}#rlBody h3{margin:16px 0 0;font-size:13px}
+
+.admin-only[hidden]{display:none!important}

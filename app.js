@@ -1,57 +1,39 @@
 'use strict';
 
 const ACCENT = '#d51862';
-const STAGE_MAP_V1 = [
-  { key:'QLD 01', start:'DT INÍCIO QLD 01', end:'DT FIM QLD 01', person:'QUALIDADE 01', label:'Qualidade 01', area:'Conteúdo' },
-  { key:'QLD 02', start:'DT INÍCIO QLD 02', end:'DT FIM QLD 02', person:'QUALIDADE 02', label:'Qualidade 02', area:'Conteúdo' },
-  { key:'DI', start:'DT INÍCIO DI', end:'DT FIM DI', person:'DI', label:'DI', area:'Conteúdo' },
-  { key:'TESTER', start:'DT INÍCIO TESTER', end:'DT FIM TESTER', person:'TESTER ÁREA', label:'Tester Área', area:'Conteúdo' },
-  { key:'REV', start:'DT INÍCIO REV', end:'DT FIM REV', person:'REVISOR', label:'Revisão', area:'Conteúdo' },
-  { key:'ROTEIRO', start:'DT INÍCIO ROTEIRO', end:'DT FIM ROTEIRO', person:'ROTEIRO REVISÃO', label:'Roteiro/Revisão', area:'Estúdio' },
-  { key:'DG', start:'DT INÍCIO DG', end:'DT FIM DG', person:'DG', label:'Design Gráfico', area:'Estúdio' },
-  { key:'LIBERAÇÃO', start:'DT INÍCIO LIBERAÇÃO', end:'DT FIM LIBERAÇÃO', person:'LIBERAÇÃO CONTEUDISTA', label:'Liberação Conteudista', area:'Estúdio' },
-  { key:'LIBERADO', start:'DT INÍCIO LIBERADO', end:'DT FIM LIBERADO', person:'LIBERAÇÃO GRAVAÇÃO', label:'Liberação Gravação', area:'Estúdio' },
-  { key:'GRAVAÇÃO', start:'DT INÍCIO GRAVAÇÃO', end:'DT FIM GRAVAÇÃO', person:'GRAVAÇÃO', label:'Gravação', area:'Estúdio' },
-  { key:'EDIÇÃO', start:'DT INÍCIO EDIÇÃO', end:'DT FIM EDIÇÃO', person:'EDIÇÃO', label:'Edição', area:'Estúdio' },
-  { key:'WEB', start:'DT INÍCIO WEB', end:'DT FIM WEB', person:'WEB', label:'Web', area:'Web' },
-  { key:'TST CONTEÚDO', start:'DT INÍCIO TST CONTEÚDO', end:'DT FIM TST CONTEÚDO', person:'TESTER CONTEÚDO', label:'Tester Conteúdo', area:'Conteúdo' },
-  { key:'EXT 01', start:'DT INÍCIO EXT 01', end:'DT FIM EXT O1', person:'EXTRA 01', label:'Extra 01', area:'Outros' }
-];
-// 2027/1: etapas numeradas dos quadros Conteúdo e Vídeo (colunas com espaços normalizados). Auditorias ficam de fora de propósito.
-const mk=(key,label,area,start,end,person,wait)=>({key,label,area,start,end,person:person||'__sem_resp__',wait:!!wait});
-const STAGE_MAP_V2 = [
-  mk('QUAL1','Qualidade 1','Conteúdo','01 DT INÍC QUAL1','01 DT CONC QUAL1','01 RESP QUAL1'),
-  mk('AGUARD CONT','Aguardando conteudista/curador','Conteúdo','01 DT INÍC AGUARDANDO CONT/CUR','01 DT CONC AGUARDANDO CONT/CUR','',true),
-  mk('QUAL2','Qualidade 2','Conteúdo','02 DT INÍC QUAL2','02 DT CONC QUAL 2','02 RESP QUAL2'),
-  mk('DI','DI','Conteúdo','03 DT INÍC DI','03 DT CONC DI','03 RESP DI'),
-  mk('REV','Revisão','Conteúdo','04 DT INÍC REVISÃO','04 DT CONC REVISÃO','04 RESP REVISÃO'),
-  mk('DG','Design Gráfico','Estúdio','05 DT INÍC DG','05 DT CONC DG','05 RESP DG'),
-  mk('WEB','Web','Web','06 DT INÍC WEB','06 DT CONC WEB','06 RESP WEB'),
-  mk('PENDÊNCIA','Pendência','Outros','DT INÍC PENDÊNCIA','DT CONC PENDÊNCIA','PENDÊNCIA'),
-  mk('EXTRA 01','Extra 01','Outros','DT INÍC EXTRA 01','DT CONC EXTRA 01','RESP EXTRA 01'),
-  mk('EXTRA 02','Extra 02','Outros','DT INÍC EXTRA 02','DT CONC EXTRA 02','RESP EXTRA 02'),
-  mk('V ROTEIRO','Roteiro','Estúdio','01 DT INÍC ROTEIRO','01 DT CONC ROTEIRO','01 RESP ROTEIRO'),
-  mk('V LIB VALID','Liberado p/ validação','Estúdio','02 DT INÍC LIB VALID','02 DT CONC LIB VALID','',true),
-  mk('V AGUARD GRAV','Aguardando gravação','Estúdio','03.1 DT INÍC AGUAD GRAV','03.1 DT CONC AGUAD GRAV','',true),
-  mk('V GRAVAÇÃO','Gravação','Estúdio','03.2 DT INÍC GRAVAÇÃO','03.2 DT CONC GRAVAÇÃO','03.2 RESP GRAVAÇÃO'),
-  mk('V QUAL 1','Qualidade 1 (Vídeo)','Conteúdo','04.1 DT INÍC QUAL 1','04.1 DT CONC QUAL 1','04.1 RESP QUAL 1'),
-  mk('V EDT','Edição','Estúdio','06.1 DT INÍC EDT','06.1 DT CONC EDT','06.1 RESP EDT'),
-  mk('V EDT EXT','Edição externa','Estúdio','06.2 DT INÍC EDT EXT','06.2 DT CONC EDT EXT','06.2 RESP EDT EXT'),
-  mk('V QUAL 2','Qualidade 2 (Vídeo)','Conteúdo','07 DT INÍC QUAL 2','07 DT CONC QUAL 2','07 RESP QUAL 2')
-];
-let STAGE_MAP = STAGE_MAP_V1;
-// Semestres disponíveis. O PRIMEIRO é o mais recente e abre por padrão.
-const SEMESTERS=[
-  {id:'2027-1',label:'2027/1',profile:'v2',token:'27\\.1',sources:['dados_2027_1_conteudo.csv','dados_2027_1_video.csv']},
-  {id:'2026-2',label:'2026/2',profile:'v1',token:'2026\\.2',sources:['dados.csv']}
-];
-
-const PRODUCTION_LABELS = { BDQ:'Banco de questões' };
+const DEFAULT_RULES = {"versao": 1, "atualizado": "", "semestres": [{"id": "2027-1", "label": "2027/1", "profile": "v2", "token": "27\\.1", "sources": ["dados_2027_1_conteudo.csv", "dados_2027_1_video.csv"]}, {"id": "2026-2", "label": "2026/2", "profile": "v1", "token": "2026\\.2", "sources": ["dados.csv"]}], "perfis": {"v1": {"status": [{"padrao": "FINALIZ|TESTER|TST\\s*CONTEUDO", "status": "Finalizado"}, {"padrao": "@ARQUIVADO", "status": "Arquivado"}], "listas": [{"padrao": "TESTER CONTEUDO", "etapa": "TST CONTEÚDO", "quadro": ""}, {"padrao": "\\bWEB\\b", "etapa": "WEB", "quadro": ""}, {"padrao": "EDICAO", "etapa": "EDIÇÃO", "quadro": ""}, {"padrao": "^DG\\b", "etapa": "DG", "quadro": ""}, {"padrao": "GRAVACAO", "etapa": "GRAVAÇÃO", "quadro": ""}, {"padrao": "ROTEIRO", "etapa": "ROTEIRO", "quadro": ""}, {"padrao": "LIBERACAO CONTEUDISTA", "etapa": "LIBERAÇÃO", "quadro": ""}, {"padrao": "LIBERADO", "etapa": "LIBERADO", "quadro": ""}, {"padrao": "REVISAO", "etapa": "REV", "quadro": ""}, {"padrao": "^TESTER\\b|TESTER DI", "etapa": "TESTER", "quadro": ""}, {"padrao": "QLD 01|QUALIDADE 01", "etapa": "QLD 01", "quadro": ""}, {"padrao": "QLD 02|QUALIDADE 02", "etapa": "QLD 02", "quadro": ""}, {"padrao": "^DI\\b", "etapa": "DI", "quadro": ""}], "modos": [{"padrao": "FINALIZ|ARQUIV|PUBLICADO", "modo": "Finalizado"}, {"padrao": "VALIDACAO|TESTER CONTEUDO", "modo": "Validação"}, {"padrao": "\\|\\s*PRODUCAO|\\|\\s*PROD\\b", "modo": "Produção"}], "etapas": [{"key": "QLD 01", "label": "Qualidade 01", "area": "Conteúdo", "start": "DT INÍCIO QLD 01", "end": "DT FIM QLD 01", "person": "QUALIDADE 01"}, {"key": "QLD 02", "label": "Qualidade 02", "area": "Conteúdo", "start": "DT INÍCIO QLD 02", "end": "DT FIM QLD 02", "person": "QUALIDADE 02"}, {"key": "DI", "label": "DI", "area": "Conteúdo", "start": "DT INÍCIO DI", "end": "DT FIM DI", "person": "DI"}, {"key": "TESTER", "label": "Tester Área", "area": "Conteúdo", "start": "DT INÍCIO TESTER", "end": "DT FIM TESTER", "person": "TESTER ÁREA"}, {"key": "REV", "label": "Revisão", "area": "Conteúdo", "start": "DT INÍCIO REV", "end": "DT FIM REV", "person": "REVISOR"}, {"key": "ROTEIRO", "label": "Roteiro/Revisão", "area": "Estúdio", "start": "DT INÍCIO ROTEIRO", "end": "DT FIM ROTEIRO", "person": "ROTEIRO REVISÃO"}, {"key": "DG", "label": "Design Gráfico", "area": "Estúdio", "start": "DT INÍCIO DG", "end": "DT FIM DG", "person": "DG"}, {"key": "LIBERAÇÃO", "label": "Liberação Conteudista", "area": "Estúdio", "start": "DT INÍCIO LIBERAÇÃO", "end": "DT FIM LIBERAÇÃO", "person": "LIBERAÇÃO CONTEUDISTA"}, {"key": "LIBERADO", "label": "Liberação Gravação", "area": "Estúdio", "start": "DT INÍCIO LIBERADO", "end": "DT FIM LIBERADO", "person": "LIBERAÇÃO GRAVAÇÃO"}, {"key": "GRAVAÇÃO", "label": "Gravação", "area": "Estúdio", "start": "DT INÍCIO GRAVAÇÃO", "end": "DT FIM GRAVAÇÃO", "person": "GRAVAÇÃO"}, {"key": "EDIÇÃO", "label": "Edição", "area": "Estúdio", "start": "DT INÍCIO EDIÇÃO", "end": "DT FIM EDIÇÃO", "person": "EDIÇÃO"}, {"key": "WEB", "label": "Web", "area": "Web", "start": "DT INÍCIO WEB", "end": "DT FIM WEB", "person": "WEB"}, {"key": "TST CONTEÚDO", "label": "Tester Conteúdo", "area": "Conteúdo", "start": "DT INÍCIO TST CONTEÚDO", "end": "DT FIM TST CONTEÚDO", "person": "TESTER CONTEÚDO"}, {"key": "EXT 01", "label": "Extra 01", "area": "Outros", "start": "DT INÍCIO EXT 01", "end": "DT FIM EXT O1", "person": "EXTRA 01"}], "ignorar": null}, "v2": {"status": [{"padrao": "PUBLICADO|FINALIZ", "status": "Finalizado"}, {"padrao": "@ARQUIVADO", "status": "Arquivado"}, {"padrao": "^00 DEMANDA", "status": "Backlog"}], "listas": [{"padrao": "PUBLICADO|FINALIZ|MODELOS|^00 DEMANDA", "etapa": "", "quadro": ""}, {"padrao": "AGUARD\\w* GRAV", "etapa": "V AGUARD GRAV", "quadro": ""}, {"padrao": "LIBERADO PARA VALID|LIB\\w* VALID", "etapa": "V LIB VALID", "quadro": ""}, {"padrao": "GRAVACAO", "etapa": "V GRAVAÇÃO", "quadro": ""}, {"padrao": "EDICAO EXT|EDT EXT", "etapa": "V EDT EXT", "quadro": ""}, {"padrao": "EDICAO|\\bEDT\\b", "etapa": "V EDT", "quadro": ""}, {"padrao": "ROTEIRO", "etapa": "V ROTEIRO", "quadro": ""}, {"padrao": "\\bDG\\b", "etapa": "DG", "quadro": ""}, {"padrao": "\\bWEB\\b", "etapa": "WEB", "quadro": ""}, {"padrao": "PENDENCIA", "etapa": "PENDÊNCIA", "quadro": ""}, {"padrao": "REVISAO", "etapa": "REV", "quadro": ""}, {"padrao": "\\bDI\\b", "etapa": "DI", "quadro": ""}, {"padrao": "AGUARD\\w* CONT", "etapa": "AGUARD CONT", "quadro": ""}, {"padrao": "EXTRA 02", "etapa": "EXTRA 02", "quadro": ""}, {"padrao": "EXTRA", "etapa": "EXTRA 01", "quadro": ""}, {"padrao": "QUALIDADE 2|QUAL 2|QUAL2", "etapa": "V QUAL 2", "quadro": "Vídeo"}, {"padrao": "QUALIDADE 2|QUAL 2|QUAL2", "etapa": "QUAL2", "quadro": "Conteúdo"}, {"padrao": "QUALIDADE 1|QUAL 1|QUAL1", "etapa": "V QUAL 1", "quadro": "Vídeo"}, {"padrao": "QUALIDADE 1|QUAL 1|QUAL1", "etapa": "QUAL1", "quadro": "Conteúdo"}], "modos": [{"padrao": "FINALIZ|ARQUIV|PUBLICADO", "modo": "Finalizado"}, {"padrao": "LIBERADO PARA VALID|AGUARD", "modo": "Fila"}, {"padrao": "VALIDACAO|TESTER CONTEUDO", "modo": "Validação"}, {"padrao": "\\|\\s*PRODUCAO|\\|\\s*PROD\\b", "modo": "Produção"}], "etapas": [{"key": "QUAL1", "label": "Qualidade 1", "area": "Conteúdo", "start": "01 DT INÍC QUAL1", "end": "01 DT CONC QUAL1", "person": "01 RESP QUAL1"}, {"key": "AGUARD CONT", "label": "Aguardando conteudista/curador", "area": "Conteúdo", "start": "01 DT INÍC AGUARDANDO CONT/CUR", "end": "01 DT CONC AGUARDANDO CONT/CUR", "person": "", "wait": true}, {"key": "QUAL2", "label": "Qualidade 2", "area": "Conteúdo", "start": "02 DT INÍC QUAL2", "end": "02 DT CONC QUAL 2", "person": "02 RESP QUAL2"}, {"key": "DI", "label": "DI", "area": "Conteúdo", "start": "03 DT INÍC DI", "end": "03 DT CONC DI", "person": "03 RESP DI"}, {"key": "REV", "label": "Revisão", "area": "Conteúdo", "start": "04 DT INÍC REVISÃO", "end": "04 DT CONC REVISÃO", "person": "04 RESP REVISÃO"}, {"key": "DG", "label": "Design Gráfico", "area": "Estúdio", "start": "05 DT INÍC DG", "end": "05 DT CONC DG", "person": "05 RESP DG"}, {"key": "WEB", "label": "Web", "area": "Web", "start": "06 DT INÍC WEB", "end": "06 DT CONC WEB", "person": "06 RESP WEB"}, {"key": "PENDÊNCIA", "label": "Pendência", "area": "Outros", "start": "DT INÍC PENDÊNCIA", "end": "DT CONC PENDÊNCIA", "person": "PENDÊNCIA"}, {"key": "EXTRA 01", "label": "Extra 01", "area": "Outros", "start": "DT INÍC EXTRA 01", "end": "DT CONC EXTRA 01", "person": "RESP EXTRA 01"}, {"key": "EXTRA 02", "label": "Extra 02", "area": "Outros", "start": "DT INÍC EXTRA 02", "end": "DT CONC EXTRA 02", "person": "RESP EXTRA 02"}, {"key": "V ROTEIRO", "label": "Roteiro", "area": "Estúdio", "start": "01 DT INÍC ROTEIRO", "end": "01 DT CONC ROTEIRO", "person": "01 RESP ROTEIRO"}, {"key": "V LIB VALID", "label": "Liberado p/ validação", "area": "Estúdio", "start": "02 DT INÍC LIB VALID", "end": "02 DT CONC LIB VALID", "person": "", "wait": true}, {"key": "V AGUARD GRAV", "label": "Aguardando gravação", "area": "Estúdio", "start": "03.1 DT INÍC AGUAD GRAV", "end": "03.1 DT CONC AGUAD GRAV", "person": "", "wait": true}, {"key": "V GRAVAÇÃO", "label": "Gravação", "area": "Estúdio", "start": "03.2 DT INÍC GRAVAÇÃO", "end": "03.2 DT CONC GRAVAÇÃO", "person": "03.2 RESP GRAVAÇÃO"}, {"key": "V QUAL 1", "label": "Qualidade 1 (Vídeo)", "area": "Conteúdo", "start": "04.1 DT INÍC QUAL 1", "end": "04.1 DT CONC QUAL 1", "person": "04.1 RESP QUAL 1"}, {"key": "V EDT", "label": "Edição", "area": "Estúdio", "start": "06.1 DT INÍC EDT", "end": "06.1 DT CONC EDT", "person": "06.1 RESP EDT"}, {"key": "V EDT EXT", "label": "Edição externa", "area": "Estúdio", "start": "06.2 DT INÍC EDT EXT", "end": "06.2 DT CONC EDT EXT", "person": "06.2 RESP EDT EXT"}, {"key": "V QUAL 2", "label": "Qualidade 2 (Vídeo)", "area": "Conteúdo", "start": "07 DT INÍC QUAL 2", "end": "07 DT CONC QUAL 2", "person": "07 RESP QUAL 2"}], "ignorar": {"listas": "MODELOS", "padraoNome": "^[A-Z]{3}{token}_(CONTEUDO|VIDEO|ESTUDIO|BDQ)_(U\\d+|V\\d+|PE)_", "arquivadosSemProducao": true}}}, "nivel": [{"padrao": "(^|[^A-Z0-9])POS(?=[A-Z]*\\d|[^A-Z]|$)", "rotulo": "Pós"}, {"padrao": "(^|[^A-Z0-9])GRD", "rotulo": "Graduação"}], "formatos": [{"onde": "tipo", "valor": "BDQ", "rotulo": "Banco de questões"}, {"onde": "tag", "valor": "POD", "rotulo": "Podcast"}, {"onde": "tag", "valor": "PEV", "rotulo": "Prática em evidência"}, {"onde": "tag", "valor": "EDUV", "rotulo": "Dúvida"}, {"onde": "unidade", "valor": "PE", "rotulo": "Plano de ensino"}], "formatosPadrao": {"video": "Vídeo", "tema": "Vídeo de tema ({tema})", "conteudo": "Conteúdo"}, "rotulos": [{"chave": "BDQ", "rotulo": "Banco de questões"}]};
+let RULES = JSON.parse(JSON.stringify(DEFAULT_RULES));
+let STAGE_MAP_V1=[],STAGE_MAP_V2=[],SEMESTERS=[],STAGE_MAP=[];
+const _rx=new Map();
+const rxTest=(p,s)=>{ if(!p) return false; let r=_rx.get(p); if(r===undefined){ try{ r=new RegExp(p); }catch{ r=null; } _rx.set(p,r); } return r?r.test(s):false; };
+const profRules=()=>RULES.perfis[state.profile]||RULES.perfis.v1;
+function applyRules(rules){
+  RULES=rules; _rx.clear();
+  const st=a=>(a||[]).map(x=>({...x,person:x.person||'__sem_resp__',wait:!!x.wait}));
+  STAGE_MAP_V1=st(rules.perfis.v1.etapas); STAGE_MAP_V2=st(rules.perfis.v2.etapas);
+  SEMESTERS=(rules.semestres||[]).map(s=>({...s,sources:Array.isArray(s.sources)?s.sources:String(s.sources||'').split(',').map(x=>x.trim()).filter(Boolean)}));
+  STAGE_MAP=state.profile==='v2'?STAGE_MAP_V2:STAGE_MAP_V1;
+}
+function mergeRules(j){
+  const d=JSON.parse(JSON.stringify(DEFAULT_RULES)), o={...d,...j,perfis:{...d.perfis,...(j.perfis||{})}};
+  ['v1','v2'].forEach(k=>o.perfis[k]={...d.perfis[k],...(o.perfis[k]||{})});
+  return o;
+}
+async function loadRules(){
+  try{
+    const r=await fetch(`regras.json?_=${Date.now()}`,{cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    let j; try{ j=await r.json(); }catch{ showToast('regras.json inválido: usando regras padrão'); throw new Error('json'); }
+    state.rulesSource='regras.json'; state.rulesModified=r.headers.get('Last-Modified')||j.atualizado||'';
+    applyRules(mergeRules(j));
+  }catch(e){ state.rulesSource='padrão embutido (regras.json não encontrado ou inválido)'; state.rulesModified=''; applyRules(JSON.parse(JSON.stringify(DEFAULT_RULES))); }
+}
 const state = {
   raw:[], data:[], filtered:[], fileName:'', charts:{}, page:1, pageSize:25,
   queryApplied:false, sourceMode:'', peopleInitialized:false, profile:'v1', semester:'', ignored:{fora:0,arq:0}
 };
 
+applyRules(RULES);
 const el = id => document.getElementById(id);
 const clean = v => (v == null ? '' : String(v)).trim();
 const truthy = v => ['true','1','sim','yes'].includes(clean(v).toLowerCase());
@@ -63,26 +45,24 @@ const fmtHours = h => fmtMin(h*60); // entrada em horas (interno), saída em min
 const parseDate = v => { if(!v) return null; const d=new Date(v); return Number.isNaN(d.getTime())?null:d; };
 const fmtDate = v => { const d=parseDate(v); return d?d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—'; };
 const fmtShortDate = d => d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
-const productionLabel = v => PRODUCTION_LABELS[norm(v)] || clean(v);
+const productionLabel = v => (RULES.rotulos.find(x=>norm(x.chave)===norm(v))||{}).rotulo || clean(v);
 const escapeHtml = s => clean(s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
 const dayKey = d => d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` : '';
 const daysBetween = (a,b) => Math.max(0, Math.floor((b-a)/86400000));
 
-const nameLevel=n=>{const nu=norm(n);return /(^|[^A-Z0-9])POS(?=[A-Z]*\d|[^A-Z]|$)/.test(nu)?'Pós':/(^|[^A-Z0-9])GRD/.test(nu)?'Graduação':'Outros';};
+const nameLevel=n=>{const nu=norm(n);for(const r of RULES.nivel)if(rxTest(r.padrao,nu))return r.rotulo;return 'Outros';};
 function parseCardNameV2(name=''){
   const parts=clean(name).split('_').map(s=>s.trim()).filter(Boolean);
   const codeIdx=parts.findIndex(p=>/^(AFYA|POSAFYA)\d+/i.test(p));
   const kind=norm(parts[1]||''),u=parts[2]||'';
   const unit=/^(U|V)\d+$/i.test(u)?u.toUpperCase():(/^PE$/i.test(u)?'PE':'');
   const tags=(codeIdx>=0?parts.slice(codeIdx+1):[]).map(norm);
-  let production='';
-  if(kind==='BDQ') production='Banco de questões';
-  else if(tags.includes('POD')) production='Podcast';
-  else if(tags.includes('PEV')) production='Prática em evidência';
-  else if(tags.includes('EDUV')) production='Dúvida';
-  else if(unit==='PE') production='Plano de ensino';
-  else if(unit.startsWith('V')){const t=tags.find(x=>/^T\d+$/.test(x));production=t?`Vídeo de tema (${t})`:'Vídeo';}
-  else production='Conteúdo';
+  let production=null;
+  for(const f of RULES.formatos){const v=norm(f.valor);if((f.onde==='tipo'&&kind===v)||(f.onde==='tag'&&tags.includes(v))||(f.onde==='unidade'&&unit===v)){production=f.rotulo;break;}}
+  if(production==null){
+    if(unit.startsWith('V')){const t=tags.find(x=>/^T\d+$/.test(x));production=t?RULES.formatosPadrao.tema.replace('{tema}',t):RULES.formatosPadrao.video;}
+    else production=RULES.formatosPadrao.conteudo;
+  }
   return { product:parts[0]||'', unit, production, code:codeIdx>=0?parts[codeIdx]:'', level:nameLevel(name), themes:(tags.find(x=>/^T\d+$/.test(x))||'') };
 }
 function parseCardName(name='') {
@@ -100,9 +80,7 @@ function parseCardName(name='') {
   const code=codeIdx>=0?parts[codeIdx]:(name.match(/(?:AFYA|POSAFYA)\d+/i)?.[0]||'');
   production=productionLabel(production);
   if(/_BDQ_/i.test(clean(name))) production='Banco de questões';
-  const nu=norm(name);
-  const level=/(^|[^A-Z0-9])POS(?=[A-Z]*\d|[^A-Z]|$)/.test(nu)?'Pós':/(^|[^A-Z0-9])GRD/.test(nu)?'Graduação':'Outros';
-  return { product, unit, production, code, level };
+  return { product, unit, production, code, level:nameLevel(name) };
 }
 
 function getArea(stage='') {
@@ -115,15 +93,10 @@ function getArea(stage='') {
 
 function rawStatus(row){
   const list=norm(row['List Name']);
-  if(state.profile==='v2'){
-    if(/PUBLICADO|FINALIZ/.test(list)) return 'Finalizado';
-    if(truthy(row.Archived)||/ARQUIV/.test(list)) return 'Arquivado';
-    if(/^00 DEMANDA/.test(list)) return 'Backlog';
-    return 'Em andamento';
+  for(const r of profRules().status||[]){
+    if(r.padrao==='@ARQUIVADO'){ if(truthy(row.Archived)||/ARQUIV/.test(list)) return r.status; continue; }
+    if(rxTest(r.padrao,list)) return r.status;
   }
-  // Regra de negócio: ao chegar em qualquer etapa de TESTER, a entrega já é considerada concluída.
-  if(/FINALIZ|TESTER|TST\s*CONTEUDO/.test(list)) return 'Finalizado';
-  if(truthy(row.Archived) || /ARQUIV/.test(list)) return 'Arquivado';
   return 'Em andamento';
 }
 function getStatus(row){ const s=rawStatus(row); return (s==='Em andamento'||s==='Backlog')?s:'Finalizado'; }
@@ -143,52 +116,18 @@ function stageEvents(row){
   }).filter(e=>e.start||e.end||e.person);
 }
 
-function stageDefV2(s,video){
-  const f=k=>STAGE_MAP.find(x=>x.key===k);
-  if(/PUBLICADO|FINALIZ|MODELOS|^00 DEMANDA/.test(s)) return null;
-  if(/AGUARD\w* GRAV/.test(s)) return f('V AGUARD GRAV');
-  if(/LIBERADO PARA VALID|LIB\w* VALID/.test(s)) return f('V LIB VALID');
-  if(/GRAVACAO/.test(s)) return f('V GRAVAÇÃO');
-  if(/EDICAO EXT|EDT EXT/.test(s)) return f('V EDT EXT');
-  if(/EDICAO|\bEDT\b/.test(s)) return f('V EDT');
-  if(/ROTEIRO/.test(s)) return f('V ROTEIRO');
-  if(/\bDG\b/.test(s)) return f('DG');
-  if(/\bWEB\b/.test(s)) return f('WEB');
-  if(/PENDENCIA/.test(s)) return f('PENDÊNCIA');
-  if(/REVISAO/.test(s)) return f('REV');
-  if(/\bDI\b/.test(s)) return f('DI');
-  if(/AGUARD\w* CONT/.test(s)) return f('AGUARD CONT');
-  if(/EXTRA 02/.test(s)) return f('EXTRA 02');
-  if(/EXTRA 01|EXTRA/.test(s)) return f('EXTRA 01');
-  if(/QUALIDADE 2|QUAL 2|QUAL2/.test(s)) return f(video?'V QUAL 2':'QUAL2');
-  if(/QUALIDADE 1|QUAL 1|QUAL1/.test(s)) return f(video?'V QUAL 1':'QUAL1');
-  return null;
-}
 function stageDefForList(listName='',row=null){
-  const s=norm(listName);
-  if(state.profile==='v2') return stageDefV2(s,/VIDEO/.test(norm(row?.['Board Name'])));
-  if(/TESTER CONTEUDO/.test(s)) return STAGE_MAP.find(x=>x.key==='TST CONTEÚDO');
-  if(/\bWEB\b/.test(s)) return STAGE_MAP.find(x=>x.key==='WEB');
-  if(/EDICAO/.test(s)) return STAGE_MAP.find(x=>x.key==='EDIÇÃO');
-  if(/^DG\b/.test(s)) return STAGE_MAP.find(x=>x.key==='DG');
-  if(/GRAVACAO/.test(s)) return STAGE_MAP.find(x=>x.key==='GRAVAÇÃO');
-  if(/ROTEIRO/.test(s)) return STAGE_MAP.find(x=>x.key==='ROTEIRO');
-  if(/LIBERACAO CONTEUDISTA/.test(s)) return STAGE_MAP.find(x=>x.key==='LIBERAÇÃO');
-  if(/LIBERADO/.test(s)) return STAGE_MAP.find(x=>x.key==='LIBERADO');
-  if(/REVISAO/.test(s)) return STAGE_MAP.find(x=>x.key==='REV');
-  if(/^TESTER\b|TESTER DI/.test(s)) return STAGE_MAP.find(x=>x.key==='TESTER');
-  if(/QLD 01|QUALIDADE 01/.test(s)) return STAGE_MAP.find(x=>x.key==='QLD 01');
-  if(/QLD 02|QUALIDADE 02/.test(s)) return STAGE_MAP.find(x=>x.key==='QLD 02');
-  if(/^DI\b/.test(s)) return STAGE_MAP.find(x=>x.key==='DI');
+  const s=norm(listName),board=/VIDEO/.test(norm(row?.['Board Name']))?'Vídeo':'Conteúdo';
+  for(const r of profRules().listas||[]){
+    if(r.quadro&&r.quadro!==board) continue;
+    if(rxTest(r.padrao,s)) return r.etapa?(STAGE_MAP.find(x=>x.key===r.etapa)||null):null;
+  }
   return null;
 }
 
 function stageMode(listName=''){
   const s=norm(listName);
-  if(/FINALIZ|ARQUIV|PUBLICADO/.test(s)) return 'Finalizado';
-  if(state.profile==='v2'&&/LIBERADO PARA VALID|AGUARD/.test(s)) return 'Fila';
-  if(/VALIDACAO|TESTER CONTEUDO/.test(s)) return 'Validação';
-  if(/\|\s*PRODUCAO|\|\s*PROD\b/.test(s)) return 'Produção';
+  for(const r of profRules().modos||[]) if(rxTest(r.padrao,s)) return r.modo;
   return 'Fila';
 }
 
@@ -247,14 +186,15 @@ function loadCSVFile(file){
 }
 
 function prepareV2(rows){
+  const ig=profRules().ignorar||{};
   const tok=(SEMESTERS.find(s=>s.id===state.semester)||{}).token||'\\d{2}\\.\\d';
-  const std=new RegExp(`^[A-Z]{3}${tok}_(CONTEUDO|VIDEO|ESTUDIO|BDQ)_(U\\d+|V\\d+|PE)_`);
+  let std=null; if(ig.padraoNome){ try{ std=new RegExp(String(ig.padraoNome).replace('{token}',tok)); }catch{} }
   const hasProd=r=>STAGE_MAP.some(s=>clean(r[s.start])||clean(r[s.end]));
   let fora=0,arq=0;
   const out=rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k.replace(/\s+/g,' ').trim(),v]))).filter(r=>{
     if(!clean(r['Card Name'])&&!clean(r['Card ID']))return false;
-    if(/MODELOS/.test(norm(r['List Name']))||!std.test(norm(r['Card Name']))){fora++;return false;}
-    if(truthy(r.Archived)&&!hasProd(r)){arq++;return false;}
+    if((ig.listas&&rxTest(ig.listas,norm(r['List Name'])))||(std&&!std.test(norm(r['Card Name'])))){fora++;return false;}
+    if(ig.arquivadosSemProducao&&truthy(r.Archived)&&!hasProd(r)){arq++;return false;}
     return true;
   });
   state.ignored={fora,arq};
@@ -262,7 +202,7 @@ function prepareV2(rows){
 }
 function onParsed(rows,fileName='base.csv',sourceMode='manual',profile){
   state.profile=profile||state.profile||'v1'; STAGE_MAP=state.profile==='v2'?STAGE_MAP_V2:STAGE_MAP_V1;
-  if(state.profile==='v2') rows=prepareV2(rows); else state.ignored={fora:0,arq:0};
+  { const ig=profRules().ignorar; if(ig&&(ig.listas||ig.padraoNome||ig.arquivadosSemProducao)) rows=prepareV2(rows); else state.ignored={fora:0,arq:0}; }
   el('personPeople').dataset.ready='';el('availStage').dataset.n='';
   if(state.loadedSem!==state.semester){state.loadedSem=state.semester;state.peopleInitialized=false;el('productivityPeople').innerHTML='';}
   state.raw=rows;
@@ -275,6 +215,8 @@ function onParsed(rows,fileName='base.csv',sourceMode='manual',profile){
   applyQueryFilters();
   initProductivityPeriod();
   applyFilters();
+  const lastMove=state.data.reduce((m,r)=>{const d=parseDate(r['Last Activity Date']);return d&&(!m||d>m)?d:m;},null);
+  if(lastMove) el('lastUpdate').textContent+=` · último movimento no Trello: ${lastMove.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}`;
   const sem=SEMESTERS.find(s=>s.id===state.semester),ig=state.ignored;
   el('pageSubtitle').textContent=`${sem?sem.label+' · ':''}${num(state.data.length)} cards carregados${ig.fora||ig.arq?` · ignorados: ${num(ig.fora)} modelos/fora do padrão e ${num(ig.arq)} arquivados sem produção`:''}.`;
   showToast(`${num(state.data.length)} cards carregados`);
@@ -861,12 +803,13 @@ function switchView(view){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   const target=el(`view-${view}`);if(target)target.classList.add('active');
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
-  const titles={overview:['Visão geral','Indicadores operacionais e leitura rápida do fluxo.'],cards:['Consultar Cards','Consulta detalhada com filtros dinâmicos e histórico por card.'],productivity:['Produtividade','Métrica diária por pessoa, tipos de conclusão e detalhamento das entregas.'],pipeline:['Panorama da Esteira','Andamento de U1, U2, vídeos e BDQs: concluído, pendente e etapa atual.'],person:['Pessoa','Rastreio detalhado do que cada pessoa fez no período.'],operations:['Acompanhamento Operações','Panorama das demandas do Planner: fila atual, entradas, finalizações, atrasos e carga da equipe.'],operationsProductivity:['Produtividade Operações','Conclusões por colaborador, categoria e dia no período selecionado.'],operationsTasks:['Consultar demandas','Consulta detalhada da exportação do Microsoft Planner.']};
+  const titles={rules:['Regras','Regras que o painel usa para ler o Trello. Acesso restrito.'],overview:['Visão geral','Indicadores operacionais e leitura rápida do fluxo.'],cards:['Consultar Cards','Consulta detalhada com filtros dinâmicos e histórico por card.'],productivity:['Produtividade','Métrica diária por pessoa, tipos de conclusão e detalhamento das entregas.'],pipeline:['Panorama da Esteira','Andamento de U1, U2, vídeos e BDQs: concluído, pendente e etapa atual.'],person:['Pessoa','Rastreio detalhado do que cada pessoa fez no período.'],operations:['Acompanhamento Operações','Panorama das demandas do Planner: fila atual, entradas, finalizações, atrasos e carga da equipe.'],operationsProductivity:['Produtividade Operações','Conclusões por colaborador, categoria e dia no período selecionado.'],operationsTasks:['Consultar demandas','Consulta detalhada da exportação do Microsoft Planner.']};
   const t=titles[view]||['Painel',''];el('pageTitle').textContent=t[0];el('pageSubtitle').textContent=t[1];
-  const isOps=view.startsWith('operations');el('filterPanel').style.display=isOps?'none':'';el('opsShared').style.display=isOps?'':'none';document.querySelector('.topbar-actions').style.display=isOps?'none':'';
+  const isOps=view.startsWith('operations');el('filterPanel').style.display=(isOps||view==='rules')?'none':'';el('opsShared').style.display=isOps?'':'none';document.querySelector('.topbar-actions').style.display=isOps?'none':'';
   if(el('dropzone'))el('dropzone').style.display=isOps?'none':(state.data.length?'none':'flex');
   if(isOps&&opsState.data.length)opsRenderAll();
   if(view==='person')renderPerson();
+  if(view==='rules')renderRules();
   setTimeout(()=>Object.values(state.charts).forEach(c=>c.resize()),50);
 }
 function debounce(fn,ms){let t;return(...args)=>{clearTimeout(t);t=setTimeout(()=>fn(...args),ms)}}
@@ -940,6 +883,94 @@ function renderPerson(){
   }).join('');
 }
 
+
+// ==============================
+// TELA REGRAS (restrita)
+// ==============================
+const RULE_ST=['Finalizado','Arquivado','Backlog','Em andamento'],RULE_MODES=['Finalizado','Fila','Validação','Produção'],RULE_AREAS=['Conteúdo','Estúdio','Web','Outros'];
+const rulesUI={tab:'status',profile:'v2',draft:null,dirty:false};
+const getP=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
+const rulesDraft=()=>rulesUI.draft||(rulesUI.draft=JSON.parse(JSON.stringify(RULES)));
+function initAdmin(){
+  const q=new URLSearchParams(location.search).get('admin');let on=q==='1';
+  try{ if(q==='1')localStorage.setItem('adm','1'); if(q==='0')localStorage.removeItem('adm'); on=on||(q!=='0'&&localStorage.getItem('adm')==='1'); }catch{}
+  document.querySelectorAll('.admin-only').forEach(x=>x.hidden=!on);
+}
+function rtable(path,cols,blank,hint){
+  const rows=getP(rulesDraft(),path)||[];
+  const cell=(c,r,i)=>{
+    const a=`data-p="${path}" data-i="${i}" data-k="${c.k}"`,v=r[c.k];
+    if(c.sel) return `<select ${a}>${c.sel.map(o=>`<option value="${escapeHtml(o)}" ${o===(v??'')?'selected':''}>${escapeHtml(o||'—')}</option>`).join('')}</select>`;
+    if(c.chk) return `<input type="checkbox" ${a} ${v?'checked':''}>`;
+    const val=Array.isArray(v)?v.join(', '):(v??''),bad=c.rx&&val&&(()=>{try{new RegExp(val);return false}catch{return true}})();
+    return `<input ${a} ${c.rx?'data-rx="1"':''} ${c.list?'data-l="1"':''} class="${bad?'bad':''}" value="${escapeHtml(val)}">`;
+  };
+  return `<p class="rl-hint">${hint}</p><div class="table-scroll"><table class="rl"><thead><tr>${cols.map(c=>`<th>${c.h}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr>${cols.map(c=>`<td>${cell(c,r,i)}</td>`).join('')}<td class="rl-act"><button data-a="up" data-p="${path}" data-i="${i}" title="Subir">↑</button><button data-a="dn" data-p="${path}" data-i="${i}" title="Descer">↓</button><button data-a="del" data-p="${path}" data-i="${i}" title="Excluir">✕</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">Nenhuma regra.</td></tr>'}</tbody></table></div><button class="outline-btn" data-a="add" data-p="${path}" data-b='${escapeHtml(JSON.stringify(blank))}'>+ Adicionar linha</button>`;
+}
+function rulesDiag(){
+  const cols=new Set(),g=new Map();state.raw.forEach(r=>{for(const k in r)cols.add(k);});
+  state.data.forEach(r=>{const k=(state.profile==='v2'?r.__board+' · ':'')+(clean(r['List Name'])||'(sem lista)');const o=g.get(k)||{n:0,st:r.__rawStatus,et:r.__current?.def?.label||'—',mo:r.__current?.mode||'—'};o.n++;g.set(k,o);});
+  const ok=c=>!c||c==='__sem_resp__'?'—':cols.has(c)?'<span class="rl-ok">✓</span>':'<span class="rl-no">✗ não existe</span>';
+  return `<p class="rl-hint">Como as regras <b>aplicadas</b> estão lendo os dados carregados (${escapeHtml((SEMESTERS.find(s=>s.id===state.semester)||{}).label||'')}). ${num(state.data.length)} cards · ignorados: ${num(state.ignored.fora)} fora do padrão/modelos e ${num(state.ignored.arq)} arquivados sem produção.</p>
+  <div class="table-scroll"><table class="rl"><thead><tr><th>Lista</th><th>Cards</th><th>Status</th><th>Etapa</th><th>Modo</th></tr></thead><tbody>${[...g.entries()].sort((a,b)=>b[1].n-a[1].n).map(([k,o])=>`<tr><td>${escapeHtml(k)}</td><td>${num(o.n)}</td><td>${escapeHtml(o.st)}</td><td>${escapeHtml(o.et)}</td><td>${escapeHtml(o.mo)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="rl-hint">Colunas esperadas pelas etapas (✗ = a coluna não existe no CSV; a etapa ficará sem datas).</p>
+  <div class="table-scroll"><table class="rl"><thead><tr><th>Etapa</th><th>Início</th><th>Fim</th><th>Responsável</th></tr></thead><tbody>${STAGE_MAP.map(s=>`<tr><td>${escapeHtml(s.label)}${s.wait?' (espera)':''}</td><td>${ok(s.start)}</td><td>${ok(s.end)}</td><td>${ok(s.person)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function renderRules(){
+  const root=el('rulesRoot');if(!root)return;
+  const d=rulesDraft(),p=rulesUI.profile,t=rulesUI.tab,prof=d.perfis[p];
+  const tabs=[['status','Status'],['listas','Lista → Etapa'],['modos','Modo da lista'],['etapas','Etapas e colunas'],['nomes','Nomes dos cards'],['ignorar','Ignorar'],['semestres','Semestres'],['diag','Diagnóstico']];
+  const keys=['',...(prof.etapas||[]).map(x=>x.key)];
+  const T={
+    status:()=>rtable(`perfis.${p}.status`,[{k:'padrao',h:'Se a lista do card contém (regex)',rx:1},{k:'status',h:'Status',sel:RULE_ST}],{padrao:'',status:'Finalizado'},'Lê a lista do card (sem acento, MAIÚSCULAS) de cima para baixo; a <b>primeira</b> regra que bater define o status. <code>@ARQUIVADO</code> = card arquivado no Trello. Se nenhuma bater: Em andamento. Só Backlog e Em andamento ficam "ativos"; o resto conta como Finalizado.'),
+    listas:()=>rtable(`perfis.${p}.listas`,[{k:'padrao',h:'Se a lista contém (regex)',rx:1},{k:'etapa',h:'Etapa (chave)',sel:keys},{k:'quadro',h:'Só no quadro',sel:['','Conteúdo','Vídeo']}],{padrao:'',etapa:'',quadro:''},'Define qual etapa (e quais colunas de data/responsável) vale para cada lista. Primeira que bater vale. Etapa vazia = lista sem etapa (ex.: backlog, publicado).'),
+    modos:()=>rtable(`perfis.${p}.modos`,[{k:'padrao',h:'Se a lista contém (regex)',rx:1},{k:'modo',h:'Modo',sel:RULE_MODES}],{padrao:'',modo:'Fila'},'Fila = esperando; Produção/Validação = alguém trabalhando; Finalizado. Sem regra que bata: Fila.'),
+    etapas:()=>rtable(`perfis.${p}.etapas`,[{k:'key',h:'Chave'},{k:'label',h:'Nome'},{k:'area',h:'Área',sel:RULE_AREAS},{k:'start',h:'Coluna início'},{k:'end',h:'Coluna fim'},{k:'person',h:'Coluna responsável'},{k:'wait',h:'Espera',chk:1}],{key:'',label:'',area:'Outros',start:'',end:'',person:'',wait:false},'Etapas medidas e colunas do CSV de onde saem datas e responsável (nome exato da coluna). "Espera" = não gera minutos de produção.'),
+    nomes:()=>`<h3>Nível</h3>`+rtable('nivel',[{k:'padrao',h:'Se o nome do card contém (regex)',rx:1},{k:'rotulo',h:'Nível'}],{padrao:'',rotulo:''},'Primeira que bater. Sem match: Outros.')+`<h3>Formatos (2027/1)</h3>`+rtable('formatos',[{k:'onde',h:'Onde procurar',sel:['tag','tipo','unidade']},{k:'valor',h:'Valor'},{k:'rotulo',h:'Formato'}],{onde:'tag',valor:'',rotulo:''},'tag = sufixo depois do código (POD, PEV…); tipo = 2º trecho do nome (BDQ…); unidade = U1/V2/PE.')+`<p class="rl-hint">Formato quando nenhuma regra acima bate:</p><div class="rl-form">${['video:Vídeo sem tema','tema:Vídeo com tema (use {tema})','conteudo:Conteúdo'].map(x=>{const[k,l]=x.split(':');return `<label>${l}<input data-o="formatosPadrao" data-k="${k}" value="${escapeHtml(d.formatosPadrao[k]||'')}"></label>`}).join('')}</div><h3>Rótulos (2026/2)</h3>`+rtable('rotulos',[{k:'chave',h:'Trecho do nome'},{k:'rotulo',h:'Rótulo'}],{chave:'',rotulo:''},'Troca o trecho de produção do nome por um rótulo.'),
+    ignorar:()=>{if(!prof.ignorar)prof.ignorar={listas:'',padraoNome:'',arquivadosSemProducao:false};const o=`perfis.${p}.ignorar`,g=prof.ignorar;return `<p class="rl-hint">Cards que o painel descarta ao carregar. Deixe tudo vazio para não ignorar nada.</p><div class="rl-form"><label>Ignorar listas que contêm (regex)<input data-o="${o}" data-k="listas" data-rx="1" value="${escapeHtml(g.listas||'')}"></label><label>Ignorar nomes que NÃO batem com (regex; <code>{token}</code> = código do semestre)<input data-o="${o}" data-k="padraoNome" data-rx="1" value="${escapeHtml(g.padraoNome||'')}"></label><label class="rl-chk"><input type="checkbox" data-o="${o}" data-k="arquivadosSemProducao" ${g.arquivadosSemProducao?'checked':''}> Ignorar arquivados sem nenhuma etapa registrada</label></div>`;},
+    semestres:()=>rtable('semestres',[{k:'id',h:'ID'},{k:'label',h:'Nome'},{k:'profile',h:'Perfil de regras',sel:['v1','v2']},{k:'token',h:'Código no nome (regex)',rx:1},{k:'sources',h:'Arquivos CSV (separados por vírgula)',list:1}],{id:'',label:'',profile:'v2',token:'',sources:[]},'O PRIMEIRO semestre abre por padrão. Perfil v1 = formato do 2026/2; v2 = formato numerado do 2027/1.'),
+    diag:rulesDiag
+  };
+  const showProf=['status','listas','modos','etapas','ignorar'].includes(t);
+  root.innerHTML=`<article class="panel"><div class="panel-head"><div><h2>Regras do painel</h2><p>Fonte atual: <b>${escapeHtml(state.rulesSource||'—')}</b>${state.rulesModified?' · '+escapeHtml(String(state.rulesModified)):''}. Alterações só valem para todos depois de baixar o <code>regras.json</code> e substituí-lo no repositório.</p></div></div>
+  <div class="rl-bar"><button class="outline-btn" data-a="apply">Aplicar e testar</button><button class="outline-btn" data-a="download">Baixar regras.json</button><button class="outline-btn" data-a="import">Importar…</button><button class="outline-btn" data-a="reset">Restaurar padrão</button><button class="outline-btn" data-a="discard">Descartar alterações</button><input type="file" id="rlFile" accept=".json" hidden><span class="rl-dirty" ${rulesUI.dirty?'':'hidden'}>● alterações não baixadas</span></div>
+  <div class="rl-bar"><div class="sem-switch">${tabs.map(([k,l])=>`<button data-a="tab" data-t="${k}" class="${k===t?'on':''}">${l}</button>`).join('')}</div>${showProf?`<label class="inline-field"><span>Perfil</span><select data-a="prof"><option value="v1" ${p==='v1'?'selected':''}>v1 · 2026/2</option><option value="v2" ${p==='v2'?'selected':''}>v2 · 2027/1</option></select></label>`:''}</div>
+  <div id="rlBody">${T[t]()}</div></article>`;
+}
+function wireRules(){
+  const root=el('rulesRoot');
+  const mark=()=>{rulesUI.dirty=true;const b=root.querySelector('.rl-dirty');if(b)b.hidden=false;};
+  const chg=ev=>{
+    const t=ev.target,d=rulesDraft();
+    if(t.dataset.a==='prof'){rulesUI.profile=t.value;renderRules();return;}
+    if(!t.dataset.k)return;
+    const v=t.type==='checkbox'?t.checked:(t.dataset.l?t.value.split(',').map(x=>x.trim()).filter(Boolean):t.value);
+    if(t.dataset.o){getP(d,t.dataset.o)[t.dataset.k]=v;}
+    else{const r=getP(d,t.dataset.p)[+t.dataset.i];if(r)r[t.dataset.k]=v;}
+    if(t.dataset.rx){let bad=false;try{new RegExp(t.value)}catch{bad=!!t.value}t.classList.toggle('bad',bad);}
+    mark();
+  };
+  root.addEventListener('input',ev=>{if(ev.target.tagName==='INPUT')chg(ev)});
+  root.addEventListener('change',ev=>{if(ev.target.tagName==='SELECT'||ev.target.type==='checkbox')chg(ev);if(ev.target.id==='rlFile')importRules(ev.target.files[0]);});
+  root.addEventListener('click',ev=>{
+    const b=ev.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,d=rulesDraft();
+    if(['up','dn','del','add'].includes(a)){const arr=getP(d,b.dataset.p),i=+b.dataset.i;
+      if(a==='add')arr.push(JSON.parse(b.dataset.b));else if(a==='del')arr.splice(i,1);else{const j=a==='up'?i-1:i+1;if(j>=0&&j<arr.length)[arr[i],arr[j]]=[arr[j],arr[i]];}
+      mark();renderRules();}
+    else if(a==='tab'){rulesUI.tab=b.dataset.t;renderRules();}
+    else if(a==='apply'){applyRules(JSON.parse(JSON.stringify(d)));renderSemSwitch();loadSemester(state.semester).then(()=>{renderRules();showToast('Regras aplicadas para teste (ainda não salvas no arquivo)');});}
+    else if(a==='download'){const o=JSON.parse(JSON.stringify(d));o.atualizado=new Date().toISOString();const x=document.createElement('a');x.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}));x.download='regras.json';x.click();URL.revokeObjectURL(x.href);rulesUI.dirty=false;renderRules();showToast('Baixado. Substitua regras.json no repositório.');}
+    else if(a==='import'){el('rlFile').click();}
+    else if(a==='reset'){if(confirm('Restaurar as regras padrão do painel?')){rulesUI.draft=JSON.parse(JSON.stringify(DEFAULT_RULES));rulesUI.dirty=true;renderRules();}}
+    else if(a==='discard'){rulesUI.draft=null;rulesUI.dirty=false;renderRules();}
+  });
+}
+function importRules(file){
+  if(!file)return;const fr=new FileReader();
+  fr.onload=()=>{try{rulesUI.draft=mergeRules(JSON.parse(fr.result));rulesUI.dirty=true;renderRules();showToast('Regras importadas (clique em Aplicar e testar)');}catch(e){showToast('Arquivo inválido: '+e.message);}};
+  fr.readAsText(file);
+}
+
 function wireEvents(){
   el('csvFile').addEventListener('change',e=>loadCSVFile(e.target.files[0]));
   ['dragenter','dragover'].forEach(evt=>el('dropzone').addEventListener(evt,e=>{e.preventDefault();el('dropzone').classList.add('dragover')}));
@@ -954,7 +985,7 @@ function wireEvents(){
   el('selectAllPeople').addEventListener('click',()=>{el('productivityPeople').querySelectorAll('input').forEach(i=>i.checked=true);renderProductivity();});
   el('clearPeople').addEventListener('click',()=>{el('productivityPeople').querySelectorAll('input').forEach(i=>i.checked=false);renderProductivity();});
   el('exportProductivityData').addEventListener('click',exportProductivityData);el('exportProductivitySlide').addEventListener('click',exportProductivitySlide);
-  wireQuickRanges();
+  wireQuickRanges();wireRules();
   el('semSwitch').addEventListener('click',ev=>{const b=ev.target.closest('button[data-sem]');if(!b||b.dataset.sem===state.semester)return;resetFilters();loadSemester(b.dataset.sem);});
   el('toggleAvail').addEventListener('click',()=>{const p=el('availPanel');p.hidden=!p.hidden;el('toggleAvail').textContent=p.hidden?'Ver disponíveis na etapa':'Ocultar disponíveis';if(!p.hidden){renderAvail();p.scrollIntoView({behavior:'smooth',block:'nearest'});}});
   ['availStage','availLevel'].forEach(id=>el(id).addEventListener('change',()=>{if(id==='availLevel')el('availStage').dataset.n='';renderAvail();}));
@@ -988,6 +1019,6 @@ async function autoLoadData(){
 }
 
 Chart.defaults.font.family='Inter, system-ui, sans-serif';Chart.defaults.color='#696d77';
-wireEvents();autoLoadData();opsLoadFromUrl();
+wireEvents();initAdmin();loadRules().finally(()=>{autoLoadData();opsLoadFromUrl();});
 // Recarrega dados.csv e operacoes.xlsx a cada 10 min para quem deixa o painel aberto
-setInterval(()=>{autoLoadData();opsLoadFromUrl();},10*60*1000);
+setInterval(async()=>{if(!rulesUI.dirty)await loadRules();autoLoadData();opsLoadFromUrl();},10*60*1000);

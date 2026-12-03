@@ -193,3 +193,12 @@ Na tabela **Quem está tratando cada demanda**, são exibidas apenas demandas co
 ## Atualização v4 — Visão geral no estilo BI
 
 A Visão geral agora traz: indicadores (com **Disciplinas**), **funil de demandas finalizadas por etapa** (% sobre os cards do recorte), **onde estão agora** (cards por etapa atual), **barras empilhadas por etapa e unidade**, **quadro de finalizações** (% de cada unidade/vídeo que concluiu a etapa) e **matriz demanda/tipo × etapa** (clique na unidade para abrir os tipos). "Produção ao longo do tempo" foi mantida. Saíram da Visão geral: distribuição por área, minutos por responsável (continua em Produtividade) e leitura rápida. "Finalizada na etapa" = card com a data de conclusão da etapa preenchida; respeita todos os filtros e o período.
+
+
+## Atualização v5 — Regras editáveis (`regras.json`)
+
+Todas as regras de leitura do Trello (status, lista→etapa, modo da lista, etapas/colunas, nível, formatos, itens ignorados e semestres) vêm do arquivo `regras.json` na mesma pasta do `index.html`. Sem o arquivo (ou se estiver inválido), o painel usa as regras padrão embutidas.
+
+- **Tela Regras:** abra `index.html?admin=1` (o navegador lembra; `?admin=0` esconde). Edite, reordene (↑↓), exclua e adicione; **Aplicar e testar** simula sem salvar; **Baixar regras.json** gera o arquivo para substituir no repositório. A aba **Diagnóstico** mostra como cada lista do Trello está sendo lida e se as colunas das etapas existem no CSV.
+- Padrões (regex) são testados contra o texto **sem acento e em MAIÚSCULAS**; a primeira regra que bater vale.
+- A tela só fica oculta, não protegida: o `regras.json` do GitHub Pages público é legível por quem tiver o link.
