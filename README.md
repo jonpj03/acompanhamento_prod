@@ -196,7 +196,7 @@ A Visão geral agora traz: indicadores (com **Disciplinas**), **funil de demanda
 
 ## v6 — Tela Planejamento
 
-Menu **Planejamento** (visível a todos, só 2027/1). Conteúdo e Vídeo têm planos independentes.
+Menu **Planejamento** (só com `?admin=1`, como o Regras; só 2027/1). Passos na tela: 1 datas no ar, 2 meta por equipe, 3 resumo.. Conteúdo e Vídeo têm planos independentes.
 
 - **No ar** = card em lista que contém `PUBLICADO`. Chegada = data de fim da etapa final (Conteúdo `WEB`, Vídeo `V QUAL 2`) ou Last Activity Date.
 - **Data no ar** por unidade: preencha na tabela. O sistema calcula o ritmo necessário (cards/dia útil, acumulado por unidade), projeções **Ideal / Com desvio (0,8×) / Plano B (1,2×)**, atraso em dias úteis, semana a semana (tabela + gráfico) e **gargalos** por etapa (fila, parados, saída/dia, etapas impactadas).
