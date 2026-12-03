@@ -204,3 +204,4 @@ Menu **Planejamento** (só com `?admin=1`, como o Regras; só 2027/1). Passos na
 - **Calendário** (dias úteis, feriados, recessos), janela do ritmo, fatores dos cenários: bloco "Calendário e parâmetros". **Confirme o recesso de fim de ano e os feriados pré-preenchidos.**
 - Edições ficam em rascunho local; clique **Baixar planejamento.json** e substitua o arquivo no repositório para valer para todos.
 - **Meta por equipe/etapa**: na tabela "Gargalos por etapa", cada etapa (Qualidade 1, …, Web; roteiro, gravação, edição… no Vídeo) tem seu campo **Meta/dia**. A tela mostra o ritmo real, quantos cards faltam passar pela etapa, o ritmo necessário para os prazos das unidades e a data de término na meta e no ritmo real.
+- **Real**: cenário "Real" (usa o ritmo que o time entrega hoje) e tabela "Real — quantos cards por dia" (cards concluídos por etapa e levados ao ar em cada dia útil recente, com média/dia). Os ícones ⓘ explicam cada item (passe o mouse ou clique).

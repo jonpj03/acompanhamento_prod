@@ -305,3 +305,7 @@ tbody tr:hover { background: #fbf4f7; }
 .plan-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:12px 0}.plan-kpis>div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.plan-kpis small{font-size:11px;color:#777;font-weight:700;text-transform:uppercase}.plan-kpis b{font-size:22px}.plan-kpis span{font-size:11px;color:#888}
 .pl-pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700}.pl-pill.pl-ok{background:#e3f5ec;color:#1f7a4d}.pl-pill.pl-late{background:#fde8e8;color:#c62828}.pl-pill.pl-mid{background:#eef0f4;color:#667}
 @media(max-width:900px){.plan-kpis{grid-template-columns:repeat(2,1fr)}}
+
+.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:4px;border-radius:50%;background:#e6e9f0;color:#556;font-size:10px;font-weight:800;cursor:help;vertical-align:middle;text-transform:none;font-style:normal}.tip:hover,.tip:focus{background:var(--accent,#0d6efd);color:#fff;outline:0}
+#tipBox{display:none;position:fixed;z-index:9999;max-width:280px;background:#1f2430;color:#fff;font-size:12px;line-height:1.45;font-weight:400;padding:9px 11px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none;text-transform:none}
+.plan-tabs button .tip{background:rgba(0,0,0,.08)}.plan-tabs button.on .tip{background:rgba(255,255,255,.3);color:#fff}
