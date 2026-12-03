@@ -194,11 +194,13 @@ Na tabela **Quem está tratando cada demanda**, são exibidas apenas demandas co
 
 A Visão geral agora traz: indicadores (com **Disciplinas**), **funil de demandas finalizadas por etapa** (% sobre os cards do recorte), **onde estão agora** (cards por etapa atual), **barras empilhadas por etapa e unidade**, **quadro de finalizações** (% de cada unidade/vídeo que concluiu a etapa) e **matriz demanda/tipo × etapa** (clique na unidade para abrir os tipos). "Produção ao longo do tempo" foi mantida. Saíram da Visão geral: distribuição por área, minutos por responsável (continua em Produtividade) e leitura rápida. "Finalizada na etapa" = card com a data de conclusão da etapa preenchida; respeita todos os filtros e o período.
 
+## v6 — Tela Planejamento
 
-## Atualização v5 — Regras editáveis (`regras.json`)
+Menu **Planejamento** (visível a todos, só 2027/1). Conteúdo e Vídeo têm planos independentes.
 
-Todas as regras de leitura do Trello (status, lista→etapa, modo da lista, etapas/colunas, nível, formatos, itens ignorados e semestres) vêm do arquivo `regras.json` na mesma pasta do `index.html`. Sem o arquivo (ou se estiver inválido), o painel usa as regras padrão embutidas.
-
-- **Tela Regras:** abra `index.html?admin=1` (o navegador lembra; `?admin=0` esconde). Edite, reordene (↑↓), exclua e adicione; **Aplicar e testar** simula sem salvar; **Baixar regras.json** gera o arquivo para substituir no repositório. A aba **Diagnóstico** mostra como cada lista do Trello está sendo lida e se as colunas das etapas existem no CSV.
-- Padrões (regex) são testados contra o texto **sem acento e em MAIÚSCULAS**; a primeira regra que bater vale.
-- A tela só fica oculta, não protegida: o `regras.json` do GitHub Pages público é legível por quem tiver o link.
+- **No ar** = card em lista que contém `PUBLICADO`. Chegada = data de fim da etapa final (Conteúdo `WEB`, Vídeo `V QUAL 2`) ou Last Activity Date.
+- **Data no ar** por unidade: preencha na tabela. O sistema calcula o ritmo necessário (cards/dia útil, acumulado por unidade), projeções **Ideal / Com desvio (0,8×) / Plano B (1,2×)**, atraso em dias úteis, semana a semana (tabela + gráfico) e **gargalos** por etapa (fila, parados, saída/dia, etapas impactadas).
+- **Meta diária**: opcional; vazio = usa o ritmo necessário. Ritmo real só aparece com histórico mínimo de dias com entrega.
+- **Calendário** (dias úteis, feriados, recessos), janela do ritmo, fatores dos cenários: bloco "Calendário e parâmetros". **Confirme o recesso de fim de ano e os feriados pré-preenchidos.**
+- Edições ficam em rascunho local; clique **Baixar planejamento.json** e substitua o arquivo no repositório para valer para todos.
+- **Meta por equipe/etapa**: na tabela "Gargalos por etapa", cada etapa (Qualidade 1, …, Web; roteiro, gravação, edição… no Vídeo) tem seu campo **Meta/dia**. A tela mostra o ritmo real, quantos cards faltam passar pela etapa, o ritmo necessário para os prazos das unidades e a data de término na meta e no ritmo real.

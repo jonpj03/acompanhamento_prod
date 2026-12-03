@@ -1,0 +1,95 @@
+{
+ "versao": 1,
+ "atualizado": "",
+ "calendario": {
+  "diasUteis": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "feriados": [
+   {
+    "data": "2026-12-25",
+    "nome": "Natal"
+   },
+   {
+    "data": "2027-01-01",
+    "nome": "Confraternização Universal"
+   },
+   {
+    "data": "2027-02-08",
+    "nome": "Carnaval"
+   },
+   {
+    "data": "2027-02-09",
+    "nome": "Carnaval"
+   },
+   {
+    "data": "2027-03-26",
+    "nome": "Sexta-feira Santa"
+   },
+   {
+    "data": "2027-04-21",
+    "nome": "Tiradentes"
+   }
+  ],
+  "recessos": [
+   {
+    "de": "2026-12-24",
+    "ate": "2027-01-02",
+    "nome": "Recesso de fim de ano (confirme as datas)"
+   }
+  ]
+ },
+ "ritmo": {
+  "janelaDiasUteis": 10,
+  "minDiasComEntrega": 5,
+  "paradoDias": 3
+ },
+ "noArLista": "PUBLICADO",
+ "etapaFinal": {
+  "Conteúdo": "WEB",
+  "Vídeo": "V QUAL 2"
+ },
+ "ordemEtapas": {
+  "Conteúdo": [
+   "QUAL1",
+   "QUAL2",
+   "DI",
+   "REV",
+   "DG",
+   "WEB"
+  ],
+  "Vídeo": [
+   "V ROTEIRO",
+   "V LIB VALID",
+   "V AGUARD GRAV",
+   "V GRAVAÇÃO",
+   "V QUAL 1",
+   "V EDT",
+   "V EDT EXT",
+   "V QUAL 2"
+  ]
+ },
+ "cenarios": {
+  "desvio": 0.8,
+  "planoB": 1.2
+ },
+ "semestres": {
+  "2027-1": {
+   "datas": {},
+   "quadros": {
+    "Conteúdo": {
+     "metaDia": null,
+     "planoB": ""
+    },
+    "Vídeo": {
+     "metaDia": null,
+     "planoB": ""
+    }
+   }
+  }
+ }
+}

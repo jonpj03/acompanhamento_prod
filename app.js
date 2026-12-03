@@ -302,7 +302,7 @@ function applyFilters(){
   updateAll();
 }
 
-function updateAll(){ updateFilterSummary();updateKpis();updateCharts();renderOverviewBI();renderTable();renderPipeline();renderProductivity();if(el('view-person').classList.contains('active'))renderPerson(); }
+function updateAll(){ updateFilterSummary();updateKpis();updateCharts();renderOverviewBI();renderTable();renderPipeline();renderProductivity();if(el('view-plan')&&el('view-plan').classList.contains('active'))renderPlan();if(el('view-person').classList.contains('active'))renderPerson(); }
 function updateFilterSummary(){const f=filters();const c=Object.values(f).filter(Boolean).length;el('filterSummary').textContent=c?`${c} filtro${c>1?'s':''} aplicado${c>1?'s':''} · ${num(state.filtered.length)} cards`:`${num(state.filtered.length)} cards · nenhum filtro aplicado`;}
 
 function personEvents(rows=state.filtered){
@@ -803,13 +803,14 @@ function switchView(view){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   const target=el(`view-${view}`);if(target)target.classList.add('active');
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
-  const titles={rules:['Regras','Regras que o painel usa para ler o Trello. Acesso restrito.'],overview:['Visão geral','Indicadores operacionais e leitura rápida do fluxo.'],cards:['Consultar Cards','Consulta detalhada com filtros dinâmicos e histórico por card.'],productivity:['Produtividade','Métrica diária por pessoa, tipos de conclusão e detalhamento das entregas.'],pipeline:['Panorama da Esteira','Andamento de U1, U2, vídeos e BDQs: concluído, pendente e etapa atual.'],person:['Pessoa','Rastreio detalhado do que cada pessoa fez no período.'],operations:['Acompanhamento Operações','Panorama das demandas do Planner: fila atual, entradas, finalizações, atrasos e carga da equipe.'],operationsProductivity:['Produtividade Operações','Conclusões por colaborador, categoria e dia no período selecionado.'],operationsTasks:['Consultar demandas','Consulta detalhada da exportação do Microsoft Planner.']};
+  const titles={plan:['Planejamento','Metas, datas no ar, cenários e gargalos da esteira de produção.'],rules:['Regras','Regras que o painel usa para ler o Trello. Acesso restrito.'],overview:['Visão geral','Indicadores operacionais e leitura rápida do fluxo.'],cards:['Consultar Cards','Consulta detalhada com filtros dinâmicos e histórico por card.'],productivity:['Produtividade','Métrica diária por pessoa, tipos de conclusão e detalhamento das entregas.'],pipeline:['Panorama da Esteira','Andamento de U1, U2, vídeos e BDQs: concluído, pendente e etapa atual.'],person:['Pessoa','Rastreio detalhado do que cada pessoa fez no período.'],operations:['Acompanhamento Operações','Panorama das demandas do Planner: fila atual, entradas, finalizações, atrasos e carga da equipe.'],operationsProductivity:['Produtividade Operações','Conclusões por colaborador, categoria e dia no período selecionado.'],operationsTasks:['Consultar demandas','Consulta detalhada da exportação do Microsoft Planner.']};
   const t=titles[view]||['Painel',''];el('pageTitle').textContent=t[0];el('pageSubtitle').textContent=t[1];
-  const isOps=view.startsWith('operations');el('filterPanel').style.display=(isOps||view==='rules')?'none':'';el('opsShared').style.display=isOps?'':'none';document.querySelector('.topbar-actions').style.display=isOps?'none':'';
+  const isOps=view.startsWith('operations');el('filterPanel').style.display=(isOps||view==='rules'||view==='plan')?'none':'';el('opsShared').style.display=isOps?'':'none';document.querySelector('.topbar-actions').style.display=isOps?'none':'';
   if(el('dropzone'))el('dropzone').style.display=isOps?'none':(state.data.length?'none':'flex');
   if(isOps&&opsState.data.length)opsRenderAll();
   if(view==='person')renderPerson();
   if(view==='rules')renderRules();
+  if(view==='plan')renderPlan();
   setTimeout(()=>Object.values(state.charts).forEach(c=>c.resize()),50);
 }
 function debounce(fn,ms){let t;return(...args)=>{clearTimeout(t);t=setTimeout(()=>fn(...args),ms)}}
@@ -990,6 +991,131 @@ function importRules(file){
   fr.readAsText(file);
 }
 
+// ==============================
+// PLANEJAMENTO DA ESTEIRA
+// ==============================
+const PLAN_DEFAULT={"versao": 1, "atualizado": "", "calendario": {"diasUteis": [1, 2, 3, 4, 5], "feriados": [{"data": "2026-12-25", "nome": "Natal"}, {"data": "2027-01-01", "nome": "Confraternização Universal"}, {"data": "2027-02-08", "nome": "Carnaval"}, {"data": "2027-02-09", "nome": "Carnaval"}, {"data": "2027-03-26", "nome": "Sexta-feira Santa"}, {"data": "2027-04-21", "nome": "Tiradentes"}], "recessos": [{"de": "2026-12-24", "ate": "2027-01-02", "nome": "Recesso de fim de ano (confirme as datas)"}]}, "ritmo": {"janelaDiasUteis": 10, "minDiasComEntrega": 5, "paradoDias": 3}, "noArLista": "PUBLICADO", "etapaFinal": {"Conteúdo": "WEB", "Vídeo": "V QUAL 2"}, "ordemEtapas": {"Conteúdo": ["QUAL1", "QUAL2", "DI", "REV", "DG", "WEB"], "Vídeo": ["V ROTEIRO", "V LIB VALID", "V AGUARD GRAV", "V GRAVAÇÃO", "V QUAL 1", "V EDT", "V EDT EXT", "V QUAL 2"]}, "cenarios": {"desvio": 0.8, "planoB": 1.2}, "semestres": {"2027-1": {"datas": {}, "quadros": {"Conteúdo": {"metaDia": null, "planoB": ""}, "Vídeo": {"metaDia": null, "planoB": ""}}}}};
+let PLAN=JSON.parse(JSON.stringify(PLAN_DEFAULT));
+const planUI={dirty:false,source:''};
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+function deepMerge(a,b){const o={...a};for(const k in b)o[k]=isObj(a[k])&&isObj(b[k])?deepMerge(a[k],b[k]):b[k];return o;}
+async function loadPlan(){
+  let base=JSON.parse(JSON.stringify(PLAN_DEFAULT));
+  try{const r=await fetch(`planejamento.json?_=${Date.now()}`,{cache:'no-store'});if(r.ok){base=deepMerge(base,await r.json());planUI.source='planejamento.json';}else planUI.source='padrão embutido';}catch{planUI.source='padrão embutido';}
+  try{const d=localStorage.getItem('planDraft');if(d){base=deepMerge(JSON.parse(JSON.stringify(PLAN_DEFAULT)),JSON.parse(d));planUI.dirty=true;}}catch{}
+  PLAN=base;
+}
+const planSave=()=>{planUI.dirty=true;try{localStorage.setItem('planDraft',JSON.stringify(PLAN));}catch{}};
+const PD=k=>new Date(k+'T12:00:00'),f1=n=>Number.isFinite(n)?n.toLocaleString('pt-BR',{maximumFractionDigits:1}):'—',fd=d=>d?d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'—';
+function isUtil(d){const c=PLAN.calendario,k=dayKey(d);return c.diasUteis.includes(d.getDay())&&!c.feriados.some(f=>f.data===k)&&!c.recessos.some(r=>k>=r.de&&k<=r.ate);}
+function addUteis(from,n){const d=new Date(from);d.setHours(12,0,0,0);let i=0,g=0;while(i<n&&g++<4000){d.setDate(d.getDate()+1);if(isUtil(d))i++;}return d;}
+function uteisBetween(a,b){let n=0;const d=new Date(a),e=new Date(b);d.setHours(12,0,0,0);e.setHours(12,0,0,0);while(d<e){d.setDate(d.getDate()+1);if(isUtil(d))n++;}return n;}
+const mondayOf=d=>{const x=new Date(d);x.setHours(12,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x;};
+const planSem=()=>{const s=PLAN.semestres[state.semester]||(PLAN.semestres[state.semester]={datas:{},quadros:{}});s.datas=s.datas||{};s.quadros=s.quadros||{};return s;};
+function planQuadro(q){
+  const sem=planSem(),qc=sem.quadros[q]||(sem.quadros[q]={metaDia:null,planoB:''}),hoje=new Date();hoje.setHours(12,0,0,0);
+  const all=state.data.filter(r=>r.__board===q&&r.__parsed.unit),noAr=r=>rxTest(PLAN.noArLista,norm(r['List Name']));
+  const endCol=(STAGE_MAP.find(s=>s.key===PLAN.etapaFinal[q])||{}).end;
+  const arr=r=>parseDate(r[endCol])||parseDate(r['Last Activity Date']);
+  const done=all.filter(noAr),jan=+PLAN.ritmo.janelaDiasUteis||10;
+  let ws=new Date(hoje),c=0,g=0;while(c<jan&&g++<4000){ws.setDate(ws.getDate()-1);if(isUtil(ws))c++;}
+  const inWin=d=>d&&d>ws&&d<=new Date(hoje.getTime()+864e5),dates=done.map(arr).filter(Boolean);
+  const winD=dates.filter(inWin),dias=new Set(winD.map(dayKey)).size,realOk=dias>=(+PLAN.ritmo.minDiasComEntrega||5);
+  const real=realOk?winD.length/jan:null;
+  const rank=u=>u==='PE'?[2,0]:[1,parseInt(u.slice(1))||0];
+  const units=unique(all.map(r=>r.__parsed.unit)).map(u=>{const us=all.filter(r=>r.__parsed.unit===u),dn=us.filter(noAr).length;return {u,total:us.length,done:dn,rem:us.length-dn,due:sem.datas[`${q}|${u}`]||''};})
+    .sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||rank(a.u)[0]-rank(b.u)[0]||rank(a.u)[1]-rank(b.u)[1]);
+  let cum=0,required=0;
+  units.forEach(x=>{cum+=x.rem;x.cum=cum;if(x.due){const n=uteisBetween(hoje,PD(x.due));x.need=n>0?cum/n:(cum>0?Infinity:0);required=Math.max(required,x.need);}});
+  const meta=Number.isFinite(+qc.metaDia)&&+qc.metaDia>0?+qc.metaDia:(required>0&&Number.isFinite(required)?required:null);
+  const rates={ideal:meta,desvio:meta?meta*PLAN.cenarios.desvio:null,planoB:meta?meta*PLAN.cenarios.planoB:null,real};
+  const proj=(r,x)=>x.cum<=0?null:(r>0?addUteis(hoje,Math.ceil(x.cum/r)):null);
+  units.forEach(x=>{x.p={};for(const k in rates)x.p[k]=proj(rates[k],x);x.diff={};for(const k in rates)x.diff[k]=(x.due&&x.p[k])?(x.p[k]>PD(x.due)?uteisBetween(PD(x.due),x.p[k]):-uteisBetween(x.p[k],PD(x.due))):null;});
+  const totalRem=cum,tot=all.length,ends=[...units.map(x=>x.due&&PD(x.due)),...units.map(x=>x.p.desvio||x.p.ideal)].filter(Boolean);
+  const weeks=[];if(ends.length){const last=new Date(Math.max(...ends)),w0=mondayOf(hoje);for(let i=0;i<30;i++){const s=new Date(w0);s.setDate(s.getDate()+7*i);const e=new Date(s);e.setDate(e.getDate()+6);weeks.push({s,e});if(e>=last)break;}}
+  weeks.forEach(w=>{const past=w.e<=hoje||w.s<=hoje;w.real=w.s<=hoje?(w.e<=hoje?dates.filter(d=>d<=new Date(w.e.getTime()+864e5-1)).length:done.length):null;
+    w.ut=0;for(let d=new Date(w.s);d<=w.e;d.setDate(d.getDate()+1))if(isUtil(d)&&d>hoje)w.ut++;
+    for(const k of['ideal','desvio','planoB']){w.p=w.p||{};w.p[k]=(rates[k]&&w.e>hoje)?Math.min(tot,done.length+rates[k]*uteisBetween(hoje,w.e)):null;}
+    w.units=units.filter(x=>x.p.ideal&&x.p.ideal>=w.s&&x.p.ideal<=new Date(w.e.getTime()+864e5-1)).map(x=>x.u).join(', ');});
+  // gargalos
+  const ord=PLAN.ordemEtapas[q]||[],em=all.filter(r=>r.__status==='Em andamento');
+  const bn=ord.map((key,i)=>{const st=STAGE_MAP.find(s=>s.key===key);if(!st)return null;
+    const here=em.filter(r=>r.__current.def?.key===key),fila=here.filter(r=>r.__current.mode==='Fila').length,
+      parados=here.filter(r=>(r.__current.days??0)>=PLAN.ritmo.paradoDias).length,
+      feitos=all.reduce((n,r)=>n+r.__events.filter(e=>e.key===key&&inWin(e.end)).length,0),rit=feitos/jan;
+    const ms=(qc.metasEtapa||{})[key],meta=+ms>0?+ms:null,pend=r=>!noAr(r)&&!r.__events.some(e=>e.key===key&&e.end);
+      const falta=all.filter(pend).length;let cs=0,need=0;units.forEach(x=>{cs+=all.filter(r=>r.__parsed.unit===x.u&&pend(r)).length;if(x.due){const n=uteisBetween(hoje,PD(x.due));need=Math.max(need,n>0?cs/n:(cs>0?Infinity:0));}});
+      const fin=r=>falta<=0?null:(r>0?addUteis(hoje,Math.ceil(falta/r)):null);
+      return {key,meta,falta,need,pm:fin(meta),pr:fin(rit),label:st.label,total:here.length,fila,prod:here.length-fila,parados,rit,esv:rit>0?Math.ceil(here.length/rit):null,seg:ord.slice(i+1).map(k=>(STAGE_MAP.find(s=>s.key===k)||{}).label).filter(Boolean)};}).filter(Boolean);
+  return {q,qc,units,rates,required,real,realOk,dias,jan,weeks,bn,tot,doneN:done.length,totalRem,meta};
+}
+function planChartDraw(P){
+  const id='planChart_'+P.q;if(!el(id)||!P.weeks.length)return;
+  createChart(id,{type:'line',data:{labels:P.weeks.map(w=>fd(w.s)),datasets:[
+    {label:'Realizado',data:P.weeks.map(w=>w.real),borderColor:ACCENT,backgroundColor:ACCENT,tension:.2,spanGaps:false},
+    {label:'Ideal',data:P.weeks.map(w=>w.p.ideal),borderColor:'#2f9e67',tension:.2},
+    {label:'Com desvio',data:P.weeks.map(w=>w.p.desvio),borderColor:'#e4a03a',tension:.2},
+    {label:'Plano B',data:P.weeks.map(w=>w.p.planoB),borderColor:'#5c6bc0',borderDash:[6,4],tension:.2},
+    {label:'Total de cards',data:P.weeks.map(()=>P.tot),borderColor:'#c3c6cf',borderDash:[2,4],pointRadius:0}]},
+    options:{...chartDefaults,plugins:{...chartDefaults.plugins,datalabels:{display:false},legend:{display:true,position:'bottom',labels:{boxWidth:10,usePointStyle:true,font:{size:10}}}}}});
+}
+function renderPlan(){
+  const root=el('planRoot');if(!root)return;
+  if(state.profile!=='v2'){root.innerHTML='<article class="panel"><p class="rl-hint">O planejamento usa o formato do 2027/1. Selecione o semestre <b>2027/1</b> no topo.</p></article>';return;}
+  const sem=planSem(),hoje=new Date(),P={Conteúdo:planQuadro('Conteúdo'),Vídeo:planQuadro('Vídeo')};
+  const dd=(d)=>d?d.toLocaleDateString('pt-BR'):'—',late=n=>n==null?'':n>0?`<span class="pl-late">+${n}d</span>`:`<span class="pl-ok">${n===0?'no prazo':n+'d'}</span>`;
+  const cellP=(x,k)=>x.cum<=0?'<span class="pl-ok">no ar</span>':x.p[k]?`${dd(x.p[k])} ${late(x.diff[k])}`:'—';
+  const quadro=q=>{const p=P[q],rt=p.rates,qc=p.qc;
+    const reads=[];
+    reads.push(p.real!=null?`Ritmo real: <b>${f1(p.real)} cards/dia útil</b> no ar (últimos ${p.jan} dias úteis, ${p.dias} dias com entrega).`:`Histórico insuficiente para ritmo real (${p.dias} de ${PLAN.ritmo.minDiasComEntrega} dias com entrega nos últimos ${p.jan} dias úteis). As projeções usam a meta diária.`);
+    if(p.required>0&&Number.isFinite(p.required))reads.push(`Para cumprir as datas é preciso <b>${f1(p.required)} cards/dia útil</b> no ar${p.real?` (${f1(p.required/p.real)}× o ritmo real)`:''}.`);
+    else if(!p.units.some(x=>x.due))reads.push('Defina a <b>data no ar</b> de cada unidade na tabela abaixo para calcular o ritmo necessário.');
+    p.units.filter(x=>x.rem>0&&p.rates.ideal).forEach(x=>reads.push(`<b>${x.u}</b>: mantendo ${f1(rt.ideal)} cards/dia, os ${num(x.cum)} cards até esta unidade ficam no ar em <b>${dd(x.p.ideal)}</b>${x.due?` (prazo ${dd(PD(x.due))}: ${x.diff.ideal>0?`atrasa ${x.diff.ideal} dias úteis`:'no prazo'})`:''}${rt.desvio?`; com desvio, ${dd(x.p.desvio)}`:''}.`));
+    p.bn.filter(b=>b.meta&&b.falta>0).forEach(b=>reads.push(`<b>${escapeHtml(b.label)}</b>: meta ${f1(b.meta)}/dia → termina ${b.pm?dd(b.pm):'—'}${b.rit>0?`; no ritmo real (${f1(b.rit)}/dia), ${dd(b.pr)}`:''}${b.need>0&&Number.isFinite(b.need)&&b.need>b.meta?`; para o prazo precisaria de ${f1(b.need)}/dia`:''}.`));
+    const top=[...p.bn].sort((a,b)=>b.total-a.total)[0];
+    if(top&&top.total>0)reads.push(`<b>Gargalo:</b> ${escapeHtml(top.label)} concentra ${num(top.total)} cards (${num(top.parados)} parados há ${PLAN.ritmo.paradoDias}+ dias)${top.rit>0?`; saindo ${f1(top.rit)}/dia, leva ${top.esv} dias úteis para esvaziar`:'; sem saída registrada na janela'}. ${top.seg.length?'As etapas seguintes ('+escapeHtml(top.seg.join(', '))+') só recebem esses cards quando ela liberar.':''}`);
+    return `<article class="panel plan-card"><div class="panel-head"><div><h2>${q}</h2><p>${num(p.doneN)} de ${num(p.tot)} cards no ar · restam ${num(p.totalRem)}</p></div></div>
+    <ul class="plan-read">${reads.map(x=>`<li>${x}</li>`).join('')}</ul>
+    <div class="rl-form plan-q"><label>Meta (cards/dia útil no ar) — vazio = usar o ritmo necessário<input type="number" min="0" step="0.1" data-q="${q}" data-f="metaDia" value="${qc.metaDia??''}" placeholder="${p.required>0&&Number.isFinite(p.required)?f1(p.required):''}"></label><label>Plano B (ações previstas)<textarea rows="2" data-q="${q}" data-f="planoB">${escapeHtml(qc.planoB||'')}</textarea></label></div>
+    <div class="table-scroll"><table class="rl"><thead><tr><th>Unidade</th><th>Cards</th><th>No ar</th><th>Restam</th><th>Data no ar</th><th>Ritmo p/ cumprir</th><th>Ideal (${f1(rt.ideal)}/dia)</th><th>Com desvio (${f1(rt.desvio)}/dia)</th><th>Plano B (${f1(rt.planoB)}/dia)</th><th>Real (${f1(rt.real)}/dia)</th></tr></thead><tbody>${p.units.map(x=>`<tr><td><b>${x.u}</b></td><td>${num(x.total)}</td><td>${num(x.done)}</td><td>${num(x.rem)}</td><td><input type="date" data-d="${q}|${x.u}" value="${x.due}"></td><td>${x.need==null?'—':Number.isFinite(x.need)?f1(x.need)+'/dia':'prazo vencido'}</td><td>${cellP(x,'ideal')}</td><td>${cellP(x,'desvio')}</td><td>${cellP(x,'planoB')}</td><td>${rt.real?cellP(x,'real'):'—'}</td></tr>`).join('')}</tbody></table></div>
+    <h3>Semana a semana (acumulado de cards no ar)</h3>${p.weeks.length?`<div class="chart-wrap" style="height:260px"><canvas id="planChart_${q}"></canvas></div><div class="table-scroll"><table class="bi-table"><thead><tr><th>Semana</th><th>Dias úteis</th><th>Realizado</th><th>Ideal</th><th>Com desvio</th><th>Plano B</th><th>Unidades previstas (ideal)</th></tr></thead><tbody>${p.weeks.map(w=>`<tr><td>${fd(w.s)} – ${fd(w.e)}</td><td>${w.ut}</td><td>${w.real==null?'—':num(w.real)}</td><td>${w.p.ideal==null?'—':num(Math.round(w.p.ideal))}</td><td>${w.p.desvio==null?'—':num(Math.round(w.p.desvio))}</td><td>${w.p.planoB==null?'—':num(Math.round(w.p.planoB))}</td><td>${w.units||'—'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="rl-hint">Informe datas no ar ou a meta diária para ver a projeção semanal.</p>'}
+    <h3>Gargalos por etapa</h3><div class="table-scroll"><table class="rl"><thead><tr><th>Etapa</th><th>Na etapa</th><th>Fila</th><th>Em produção</th><th>Parados</th><th>Meta/dia da equipe</th><th>Real/dia</th><th>Falta passar</th><th>Necessário p/ prazo</th><th>Término na meta</th><th>Término no real</th><th>Impacta</th></tr></thead><tbody>${p.bn.map(b=>`<tr><td>${escapeHtml(b.label)}</td><td>${num(b.total)}</td><td>${num(b.fila)}</td><td>${num(b.prod)}</td><td>${b.parados?`<b class="pl-late">${num(b.parados)}</b>`:'0'}</td><td><input type="number" min="0" step="0.1" style="width:70px" data-q="${q}" data-me="${b.key}" value="${b.meta??''}"></td><td>${f1(b.rit)}${b.meta?(b.rit>=b.meta?' <span class="pl-ok">✓</span>':' <span class="pl-late">↓</span>'):''}</td><td>${num(b.falta)}</td><td>${b.need>0?(Number.isFinite(b.need)?f1(b.need)+'/dia':'vencido'):'—'}</td><td>${b.falta<=0?'<span class="pl-ok">concluída</span>':b.pm?dd(b.pm):'—'}</td><td>${b.falta<=0?'—':b.pr?dd(b.pr):'—'}</td><td>${escapeHtml(b.seg.join(' → ')||'—')}</td></tr>`).join('')}</tbody></table></div></article>`;};
+  const c=PLAN.calendario,wd=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  const lst=(k,cols,blank)=>`<table class="rl"><thead><tr>${cols.map(x=>`<th>${x[1]}</th>`).join('')}<th></th></tr></thead><tbody>${c[k].map((r,i)=>`<tr>${cols.map(([f,,t])=>`<td><input ${t==='d'?'type="date"':''} data-l="${k}" data-i="${i}" data-k="${f}" value="${escapeHtml(r[f]||'')}"></td>`).join('')}<td class="rl-act"><button data-pa="del" data-l="${k}" data-i="${i}">✕</button></td></tr>`).join('')}</tbody></table><button class="outline-btn" data-pa="add" data-l="${k}" data-b='${JSON.stringify(blank)}'>+ Adicionar</button>`;
+  root.innerHTML=`<article class="panel"><div class="panel-head"><div><h2>Planejamento da esteira — ${escapeHtml((SEMESTERS.find(s=>s.id===state.semester)||{}).label||'')}</h2><p>"No ar" = card na lista que contém <code>${escapeHtml(PLAN.noArLista)}</code>. Conteúdo e Vídeo têm planos independentes. Fonte: <b>${escapeHtml(planUI.source)}</b>${planUI.dirty?' · <span class="rl-dirty">● rascunho local não baixado</span>':''}</p></div></div>
+  <div class="rl-bar"><button class="outline-btn" data-pa="download">Baixar planejamento.json</button><button class="outline-btn" data-pa="import">Importar…</button><button class="outline-btn" data-pa="discard">Descartar rascunho local</button><input type="file" id="plFile" accept=".json" hidden></div>
+  <details class="plan-cfg"><summary>Calendário e parâmetros</summary><div class="rl-form" style="max-width:none"><div><b>Dias úteis</b><div class="rl-bar">${[1,2,3,4,5,6,0].map(d=>`<label class="rl-chk"><input type="checkbox" data-wd="${d}" ${c.diasUteis.includes(d)?'checked':''}> ${wd[d]}</label>`).join('')}</div></div>
+  <div><b>Feriados</b>${lst('feriados',[['data','Data','d'],['nome','Nome']],{data:'',nome:''})}</div><div><b>Recessos (período)</b>${lst('recessos',[['de','De','d'],['ate','Até','d'],['nome','Nome']],{de:'',ate:'',nome:''})}</div>
+  <label>Lista que significa "no ar" (regex, sem acento/MAIÚSCULAS)<input data-g="noArLista" value="${escapeHtml(PLAN.noArLista)}"></label>
+  <label>Etapa final do Conteúdo (chave)<input data-g="etapaFinal.Conteúdo" value="${escapeHtml(PLAN.etapaFinal['Conteúdo'])}"></label><label>Etapa final do Vídeo (chave)<input data-g="etapaFinal.Vídeo" value="${escapeHtml(PLAN.etapaFinal['Vídeo'])}"></label>
+  <label>Janela do ritmo real (dias úteis)<input type="number" data-g="ritmo.janelaDiasUteis" value="${PLAN.ritmo.janelaDiasUteis}"></label><label>Mínimo de dias com entrega para confiar no ritmo real<input type="number" data-g="ritmo.minDiasComEntrega" value="${PLAN.ritmo.minDiasComEntrega}"></label><label>Card parado após (dias sem movimento)<input type="number" data-g="ritmo.paradoDias" value="${PLAN.ritmo.paradoDias}"></label>
+  <label>Cenário "com desvio": fator sobre a meta (0,8 = 20% mais lento)<input type="number" step="0.05" data-g="cenarios.desvio" value="${PLAN.cenarios.desvio}"></label><label>Cenário "plano B": fator sobre a meta (1,2 = 20% mais rápido)<input type="number" step="0.05" data-g="cenarios.planoB" value="${PLAN.cenarios.planoB}"></label></div></details></article>${quadro('Conteúdo')}${quadro('Vídeo')}`;
+  ['Conteúdo','Vídeo'].forEach(q=>planChartDraw(P[q]));
+}
+function wirePlan(){
+  const root=el('planRoot');
+  root.addEventListener('change',ev=>{
+    const t=ev.target,s=planSem();let ok=true;
+    if(t.id==='plFile'){const f=t.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{try{PLAN=deepMerge(JSON.parse(JSON.stringify(PLAN_DEFAULT)),JSON.parse(fr.result));planSave();renderPlan();showToast('Planejamento importado');}catch(e){showToast('Arquivo inválido: '+e.message);}};fr.readAsText(f);return;}
+    if(t.dataset.d){if(t.value)s.datas[t.dataset.d]=t.value;else delete s.datas[t.dataset.d];}
+    else if(t.dataset.me){const q=s.quadros[t.dataset.q]||(s.quadros[t.dataset.q]={});(q.metasEtapa=q.metasEtapa||{})[t.dataset.me]=t.value===''?null:+t.value;}
+    else if(t.dataset.q){const q=s.quadros[t.dataset.q]||(s.quadros[t.dataset.q]={});q[t.dataset.f]=t.dataset.f==='metaDia'?(t.value===''?null:+t.value):t.value;}
+    else if(t.dataset.g){const p=t.dataset.g.split('.'),k=p.pop(),o=p.reduce((a,x)=>a[x],PLAN);o[k]=t.type==='number'?+t.value:t.value;}
+    else if(t.dataset.wd!==undefined){const d=+t.dataset.wd,a=PLAN.calendario.diasUteis;PLAN.calendario.diasUteis=t.checked?[...new Set([...a,d])]:a.filter(x=>x!==d);}
+    else if(t.dataset.l){PLAN.calendario[t.dataset.l][+t.dataset.i][t.dataset.k]=t.value;}
+    else ok=false;
+    if(ok){planSave();renderPlan();}
+  });
+  root.addEventListener('click',ev=>{
+    const b=ev.target.closest('button[data-pa]');if(!b)return;const a=b.dataset.pa;
+    if(a==='add'){PLAN.calendario[b.dataset.l].push(JSON.parse(b.dataset.b));planSave();renderPlan();}
+    else if(a==='del'){PLAN.calendario[b.dataset.l].splice(+b.dataset.i,1);planSave();renderPlan();}
+    else if(a==='download'){const o=JSON.parse(JSON.stringify(PLAN));o.atualizado=new Date().toISOString();const x=document.createElement('a');x.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}));x.download='planejamento.json';x.click();URL.revokeObjectURL(x.href);showToast('Baixado. Substitua planejamento.json no repositório.');}
+    else if(a==='import')el('plFile').click();
+    else if(a==='discard'){try{localStorage.removeItem('planDraft');}catch{}planUI.dirty=false;loadPlan().then(renderPlan);}
+  });
+}
+
 function wireEvents(){
   el('csvFile').addEventListener('change',e=>loadCSVFile(e.target.files[0]));
   ['dragenter','dragover'].forEach(evt=>el('dropzone').addEventListener(evt,e=>{e.preventDefault();el('dropzone').classList.add('dragover')}));
@@ -1004,7 +1130,7 @@ function wireEvents(){
   el('selectAllPeople').addEventListener('click',()=>{el('productivityPeople').querySelectorAll('input').forEach(i=>i.checked=true);renderProductivity();});
   el('clearPeople').addEventListener('click',()=>{el('productivityPeople').querySelectorAll('input').forEach(i=>i.checked=false);renderProductivity();});
   el('exportProductivityData').addEventListener('click',exportProductivityData);el('exportProductivitySlide').addEventListener('click',exportProductivitySlide);
-  wireQuickRanges();wireRules();
+  wireQuickRanges();wireRules();wirePlan();
   el('semSwitch').addEventListener('click',ev=>{const b=ev.target.closest('button[data-sem]');if(!b||b.dataset.sem===state.semester)return;resetFilters();loadSemester(b.dataset.sem);});
   el('toggleAvail').addEventListener('click',()=>{const p=el('availPanel');p.hidden=!p.hidden;el('toggleAvail').textContent=p.hidden?'Ver disponíveis na etapa':'Ocultar disponíveis';if(!p.hidden){renderAvail();p.scrollIntoView({behavior:'smooth',block:'nearest'});}});
   ['availStage','availLevel'].forEach(id=>el(id).addEventListener('change',()=>{if(id==='availLevel')el('availStage').dataset.n='';renderAvail();}));
@@ -1038,6 +1164,6 @@ async function autoLoadData(){
 }
 
 Chart.defaults.font.family='Inter, system-ui, sans-serif';Chart.defaults.color='#696d77';
-wireEvents();initAdmin();loadRules().finally(()=>{autoLoadData();opsLoadFromUrl();});
+wireEvents();initAdmin();Promise.all([loadRules(),loadPlan()]).finally(()=>{autoLoadData();opsLoadFromUrl();});
 // Recarrega dados.csv e operacoes.xlsx a cada 10 min para quem deixa o painel aberto
 setInterval(async()=>{if(!rulesUI.dirty)await loadRules();autoLoadData();opsLoadFromUrl();},10*60*1000);
