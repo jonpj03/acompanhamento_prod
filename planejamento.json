@@ -1,95 +1,118 @@
 {
- "versao": 1,
- "atualizado": "",
- "calendario": {
-  "diasUteis": [
-   1,
-   2,
-   3,
-   4,
-   5
-  ],
-  "feriados": [
-   {
-    "data": "2026-12-25",
-    "nome": "Natal"
-   },
-   {
-    "data": "2027-01-01",
-    "nome": "Confraternização Universal"
-   },
-   {
-    "data": "2027-02-08",
-    "nome": "Carnaval"
-   },
-   {
-    "data": "2027-02-09",
-    "nome": "Carnaval"
-   },
-   {
-    "data": "2027-03-26",
-    "nome": "Sexta-feira Santa"
-   },
-   {
-    "data": "2027-04-21",
-    "nome": "Tiradentes"
-   }
-  ],
-  "recessos": [
-   {
-    "de": "2026-12-24",
-    "ate": "2027-01-02",
-    "nome": "Recesso de fim de ano (confirme as datas)"
-   }
-  ]
- },
- "ritmo": {
-  "janelaDiasUteis": 10,
-  "minDiasComEntrega": 5,
-  "paradoDias": 3
- },
- "noArLista": "PUBLICADO",
- "etapaFinal": {
-  "Conteúdo": "WEB",
-  "Vídeo": "V QUAL 2"
- },
- "ordemEtapas": {
-  "Conteúdo": [
-   "QUAL1",
-   "QUAL2",
-   "DI",
-   "REV",
-   "DG",
-   "WEB"
-  ],
-  "Vídeo": [
-   "V ROTEIRO",
-   "V LIB VALID",
-   "V AGUARD GRAV",
-   "V GRAVAÇÃO",
-   "V QUAL 1",
-   "V EDT",
-   "V EDT EXT",
-   "V QUAL 2"
-  ]
- },
- "cenarios": {
-  "desvio": 0.8,
-  "planoB": 1.2
- },
- "semestres": {
-  "2027-1": {
-   "datas": {},
-   "quadros": {
-    "Conteúdo": {
-     "metaDia": null,
-     "planoB": ""
-    },
-    "Vídeo": {
-     "metaDia": null,
-     "planoB": ""
+  "versao": 1,
+  "atualizado": "2026-12-04T15:10:45.142Z",
+  "calendario": {
+    "diasUteis": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "feriados": [
+      {
+        "data": "2026-12-25",
+        "nome": "Natal"
+      },
+      {
+        "data": "2027-01-01",
+        "nome": "Confraternização Universal"
+      },
+      {
+        "data": "2027-02-08",
+        "nome": "Carnaval"
+      },
+      {
+        "data": "2027-02-09",
+        "nome": "Carnaval"
+      },
+      {
+        "data": "2027-03-26",
+        "nome": "Sexta-feira Santa"
+      },
+      {
+        "data": "2027-04-21",
+        "nome": "Tiradentes"
+      }
+    ],
+    "recessos": [
+      {
+        "de": "2026-12-17",
+        "ate": "2027-01-05",
+        "nome": "Recesso de fim de ano (confirme as datas)"
+      }
+    ]
+  },
+  "ritmo": {
+    "janelaDiasUteis": 10,
+    "minDiasComEntrega": 5,
+    "paradoDias": 3
+  },
+  "noArLista": "PUBLICADO",
+  "etapaFinal": {
+    "Conteúdo": "WEB",
+    "Vídeo": "V QUAL 2"
+  },
+  "ordemEtapas": {
+    "Conteúdo": [
+      "QUAL1",
+      "QUAL2",
+      "DI",
+      "REV",
+      "DG",
+      "WEB"
+    ],
+    "Vídeo": [
+      "V ROTEIRO",
+      "V LIB VALID",
+      "V AGUARD GRAV",
+      "V GRAVAÇÃO",
+      "V QUAL 1",
+      "V EDT",
+      "V EDT EXT",
+      "V QUAL 2"
+    ]
+  },
+  "cenarios": {
+    "desvio": 0.8,
+    "planoB": 1.2
+  },
+  "semestres": {
+    "2027-1": {
+      "datas": {
+        "Vídeo|V1": "2026-12-10",
+        "Conteúdo|U1": "2026-12-18",
+        "Conteúdo#Graduação|U1": "2027-01-18",
+        "Conteúdo#Graduação|U2": "2027-02-08",
+        "Conteúdo#Graduação|U3": "2027-03-01",
+        "Conteúdo#Graduação|U4": "2027-03-22"
+      },
+      "quadros": {
+        "Conteúdo": {
+          "metaDia": null,
+          "planoB": "",
+          "metasEtapa": {
+            "WEB": null,
+            "DG": null,
+            "REV": null,
+            "QUAL2": null,
+            "DI": null,
+            "QUAL1": null
+          }
+        },
+        "Vídeo": {
+          "metaDia": null,
+          "planoB": ""
+        },
+        "Conteúdo#Graduação": {
+          "metaDia": null,
+          "planoB": ""
+        },
+        "Vídeo#Graduação": {
+          "metaDia": null,
+          "planoB": ""
+        }
+      }
     }
-   }
   }
- }
 }
