@@ -1,6 +1,6 @@
 {
   "versao": 1,
-  "atualizado": "2026-12-04T15:10:45.142Z",
+  "atualizado": "2026-12-07T12:58:39.608Z",
   "calendario": {
     "diasUteis": [
       1,
@@ -81,11 +81,14 @@
     "2027-1": {
       "datas": {
         "Vídeo|V1": "2026-12-10",
-        "Conteúdo|U1": "2026-12-18",
+        "Conteúdo|U1": "2027-01-18",
         "Conteúdo#Graduação|U1": "2027-01-18",
         "Conteúdo#Graduação|U2": "2027-02-08",
         "Conteúdo#Graduação|U3": "2027-03-01",
-        "Conteúdo#Graduação|U4": "2027-03-22"
+        "Conteúdo#Graduação|U4": "2027-03-22",
+        "Conteúdo|U2": "2027-02-08",
+        "Conteúdo|U3": "2027-03-01",
+        "Conteúdo|U4": "2027-03-22"
       },
       "quadros": {
         "Conteúdo": {
