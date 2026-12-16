@@ -21,7 +21,8 @@
       </div>
 
       <nav class="nav">
-        <button class="nav-item active" data-view="overview"><span>◫</span> Visão geral</button>
+        <button class="nav-item active" data-view="home"><span>⌂</span> Início</button>
+        <button class="nav-item" data-view="overview"><span>◫</span> Visão geral</button>
         <button class="nav-item" data-view="pipeline"><span>▥</span> Panorama da Esteira</button>
         <button class="nav-item" data-view="cards"><span>▦</span> Consultar cards</button>
         <button class="nav-item" data-view="productivity"><span>⌁</span> Produtividade</button>
@@ -134,7 +135,24 @@
         </div>
       </section>
 
-      <section class="view active" id="view-overview">
+      <section class="view active" id="view-home">
+        <div class="home-hero">
+          <div class="home-art" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i><span class="sweep"></span></div>
+          <img src="logo-afya.png" class="home-logo" alt="Afya" />
+          <h2>Soluções Educacionais</h2>
+          <p class="home-sub">Painel de Produção · acompanhamento da esteira de conteúdo e vídeo</p>
+          <div class="home-stats">
+            <div class="home-stat"><b id="homeTotal">—</b><small>cards monitorados</small></div>
+            <div class="home-stat"><b id="homeActive">—</b><small>em andamento</small></div>
+            <div class="home-stat"><b id="homeDone">—</b><small>no ar / finalizados</small></div>
+            <div class="home-stat wide"><b id="homeUpdate">—</b><small>última atualização</small></div>
+          </div>
+          <button class="home-cta" data-go="overview">Entrar no painel <span>→</span></button>
+        </div>
+        <div class="home-grid"><button class="home-tile" data-go="overview"><span class="ic">◫</span><b>Visão geral</b><small>Indicadores e leitura rápida do fluxo</small></button><button class="home-tile" data-go="pipeline"><span class="ic">▥</span><b>Panorama da Esteira</b><small>Onde cada card está agora</small></button><button class="home-tile" data-go="cards"><span class="ic">▦</span><b>Consultar cards</b><small>Busca e histórico por card</small></button><button class="home-tile" data-go="productivity"><span class="ic">⌁</span><b>Produtividade</b><small>Entregas por dia e por pessoa</small></button><button class="home-tile" data-go="person"><span class="ic">☺</span><b>Pessoa</b><small>Visão individual do colaborador</small></button><button class="home-tile" data-go="inconsistencies"><span class="ic">⚠</span><b>Inconsistências</b><small>Erros de preenchimento no Trello</small></button><button class="home-tile admin-only" data-go="plan" hidden><span class="ic">▤</span><b>Planejamento</b><small>Metas, datas e gargalos</small></button><button class="home-tile admin-only" data-go="rules" hidden><span class="ic">⚙</span><b>Regras</b><small>Como o painel lê o Trello</small></button></div>
+      </section>
+
+      <section class="view" id="view-overview">
         <div class="kpis" id="kpis">
           <article class="kpi"><span>Disciplinas</span><strong id="kpiDisc">0</strong><small id="kpiDiscHint">no recorte</small></article>
           <article class="kpi"><span>Cards filtrados</span><strong id="kpiTotal">0</strong><small id="kpiTotalHint">0% da base</small></article>

@@ -215,3 +215,7 @@ Menu **Inconsistências** (todos os usuários; respeita os filtros do topo). Apo
 ## v8 — Visual "tech" e nome
 
 Marca: **Soluções Educacionais**. Novo visual em `tech.css` + `tech.js` (novos arquivos; para voltar ao visual anterior, remova as duas linhas `tech.css`/`tech.js` do `index.html`): fundo animado (aurora + malha + rede de partículas que reage ao mouse), vidro fosco nos cartões, barra lateral com brilho, indicadores com contagem animada, linhas/barras que se desenham ao entrar, ponto "ao vivo" pulsando. Respeita "reduzir movimento" do sistema. Cor principal alterada para índigo/ciano (`ACCENT` no `app.js`).
+
+## v9 — Identidade Afya e tela de Início
+
+Visual voltou ao magenta Afya (tons vinho/rosa; `ACCENT` `#d51862`). Nova tela **Início** (primeira a abrir): logotipo Afya (`logo-afya.png`), nome da equipe, indicadores rápidos, botão "Entrar no painel" e atalhos para cada tela (Planejamento e Regras só com `?admin=1`). O menu ganhou o item "Início".
