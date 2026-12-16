@@ -302,7 +302,7 @@ function applyFilters(){
   updateAll();
 }
 
-function updateAll(){ updateFilterSummary();updateKpis();updateCharts();renderOverviewBI();renderTable();renderPipeline();renderProductivity();if(el('view-plan')&&el('view-plan').classList.contains('active'))renderPlan();if(el('view-person').classList.contains('active'))renderPerson(); }
+function updateAll(){ updateFilterSummary();updateKpis();updateCharts();renderOverviewBI();renderTable();renderPipeline();renderProductivity();if(el('view-plan')&&el('view-plan').classList.contains('active'))renderPlan();if(el('view-inconsistencies')&&el('view-inconsistencies').classList.contains('active'))renderInc();if(el('view-person').classList.contains('active'))renderPerson(); }
 function updateFilterSummary(){const f=filters();const c=Object.values(f).filter(Boolean).length;el('filterSummary').textContent=c?`${c} filtro${c>1?'s':''} aplicado${c>1?'s':''} · ${num(state.filtered.length)} cards`:`${num(state.filtered.length)} cards · nenhum filtro aplicado`;}
 
 function personEvents(rows=state.filtered){
@@ -803,7 +803,7 @@ function switchView(view){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   const target=el(`view-${view}`);if(target)target.classList.add('active');
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
-  const titles={plan:['Planejamento','Metas, datas no ar, cenários e gargalos da esteira de produção.'],rules:['Regras','Regras que o painel usa para ler o Trello. Acesso restrito.'],overview:['Visão geral','Indicadores operacionais e leitura rápida do fluxo.'],cards:['Consultar Cards','Consulta detalhada com filtros dinâmicos e histórico por card.'],productivity:['Produtividade','Métrica diária por pessoa, tipos de conclusão e detalhamento das entregas.'],pipeline:['Panorama da Esteira','Andamento de U1, U2, vídeos e BDQs: concluído, pendente e etapa atual.'],person:['Pessoa','Rastreio detalhado do que cada pessoa fez no período.'],operations:['Acompanhamento Operações','Panorama das demandas do Planner: fila atual, entradas, finalizações, atrasos e carga da equipe.'],operationsProductivity:['Produtividade Operações','Conclusões por colaborador, categoria e dia no período selecionado.'],operationsTasks:['Consultar demandas','Consulta detalhada da exportação do Microsoft Planner.']};
+  const titles={inconsistencies:['Inconsistências','Erros de preenchimento no Trello: datas, responsáveis e horários.'],plan:['Planejamento','Metas, datas no ar, cenários e gargalos da esteira de produção.'],rules:['Regras','Regras que o painel usa para ler o Trello. Acesso restrito.'],overview:['Visão geral','Indicadores operacionais e leitura rápida do fluxo.'],cards:['Consultar Cards','Consulta detalhada com filtros dinâmicos e histórico por card.'],productivity:['Produtividade','Métrica diária por pessoa, tipos de conclusão e detalhamento das entregas.'],pipeline:['Panorama da Esteira','Andamento de U1, U2, vídeos e BDQs: concluído, pendente e etapa atual.'],person:['Pessoa','Rastreio detalhado do que cada pessoa fez no período.'],operations:['Acompanhamento Operações','Panorama das demandas do Planner: fila atual, entradas, finalizações, atrasos e carga da equipe.'],operationsProductivity:['Produtividade Operações','Conclusões por colaborador, categoria e dia no período selecionado.'],operationsTasks:['Consultar demandas','Consulta detalhada da exportação do Microsoft Planner.']};
   const t=titles[view]||['Painel',''];el('pageTitle').textContent=t[0];el('pageSubtitle').textContent=t[1];
   const isOps=view.startsWith('operations');el('filterPanel').style.display=(isOps||view==='rules')?'none':'';el('opsShared').style.display=isOps?'':'none';document.querySelector('.topbar-actions').style.display=isOps?'none':'';
   if(el('dropzone'))el('dropzone').style.display=isOps?'none':(state.data.length?'none':'flex');
@@ -811,6 +811,7 @@ function switchView(view){
   if(view==='person')renderPerson();
   if(view==='rules')renderRules();
   if(view==='plan')renderPlan();
+  if(view==='inconsistencies')renderInc();
   setTimeout(()=>Object.values(state.charts).forEach(c=>c.resize()),50);
 }
 function debounce(fn,ms){let t;return(...args)=>{clearTimeout(t);t=setTimeout(()=>fn(...args),ms)}}
@@ -1162,6 +1163,135 @@ function wirePlan(){
   });
 }
 
+// ==============================
+// INCONSISTÊNCIAS DO TRELLO
+// ==============================
+const INC={
+  toleranciaFuturoMin:10,      // data fim/início depois de "agora" + X min = erro
+  sobreposicaoMinMin:5,        // sobreposição mínima (min) entre dois horários da mesma pessoa
+  duracaoMinMin:5,             // ignora intervalos menores que X min (cliques em lote)
+  maxHorasMesmoDia:14,         // intervalos maiores que isso não entram na checagem de sobreposição
+  toleranciaOrdemMin:5,
+  ignoraSalto:['V EDT EXT','V LIB VALID','V AGUARD GRAV','AGUARD CONT','PENDÊNCIA','EXTRA 01','EXTRA 02'],
+  ordemEtapas:{'Conteúdo':['QUAL1','QUAL2','DI','REV','DG','WEB'],'Vídeo':['V ROTEIRO','V GRAVAÇÃO','V EDT','V QUAL 2']},
+  ordemRigida:{'Conteúdo':true,'Vídeo':false}
+};
+const INC_TIPOS={
+  data_futura:{nome:'Data no futuro',grav:'Alta',desc:'Início ou fim preenchido com data/hora que ainda não aconteceu.'},
+  fim_antes_inicio:{nome:'Fim antes do início',grav:'Alta',desc:'A data de conclusão é anterior à data de início da mesma etapa.'},
+  sobreposicao:{nome:'Horários sobrepostos',grav:'Alta',desc:'A mesma pessoa aparece com dois horários que se cruzam no mesmo dia (ex.: 08:46–10:50 e 10:41–12:35).'},
+  sem_inicio:{nome:'Conclusão sem início',grav:'Média',desc:'Tem data de conclusão, mas não tem data de início na etapa.'},
+  sem_fim:{nome:'Etapa passou sem conclusão',grav:'Média',desc:'A etapa tem início, mas não tem data de conclusão, e o card já avançou para etapas seguintes ou foi finalizado.'},
+  etapa_sem_datas:{nome:'Etapa pulada (sem datas)',grav:'Média',desc:'O card tem datas em etapas seguintes, mas nenhuma data nesta etapa.'},
+  sem_responsavel:{nome:'Datas sem responsável',grav:'Média',desc:'Etapa com data de início/conclusão, mas sem responsável preenchido.'},
+  etapa_atual_sem_inicio:{nome:'Card na etapa sem data de início',grav:'Média',desc:'O card está na lista de uma etapa em produção, mas a data de início dela não foi preenchida.'},
+  ordem_invertida:{nome:'Etapas fora de ordem',grav:'Baixa',desc:'Uma etapa começou antes de a etapa anterior ser concluída.'},
+  conclusao_na_etapa:{nome:'Conclusão preenchida, card ainda na etapa',grav:'Baixa',desc:'O card continua na lista da etapa em produção, mas a data de conclusão já está preenchida.'}
+};
+const INC_ORD={sobreposicao:0,data_futura:1,fim_antes_inicio:2};
+const incUI={tipo:'',pessoa:'',etapa:'',grav:'',limit:150,off:new Set()};
+try{JSON.parse(localStorage.getItem('incOff')||'[]').forEach(x=>incUI.off.add(x));}catch{}
+Object.entries(INC_TIPOS).forEach(([k,v])=>{TIPS['inc_'+k]=v.desc;});
+Object.assign(TIPS,{incRegras:'Desmarque um tipo para ignorá-lo na análise. A escolha fica salva neste navegador.',incPessoa:'Quantidade de ocorrências por colaborador. Clique na linha para filtrar.'});
+const TZ_BR='America/Sao_Paulo';
+const brDT=d=>d?d.toLocaleString('pt-BR',{timeZone:TZ_BR,day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(', ',' '):'—';
+const brD=d=>d?d.toLocaleDateString('pt-BR',{timeZone:TZ_BR,day:'2-digit',month:'2-digit',year:'numeric'}):'—';
+const brT=d=>d?d.toLocaleTimeString('pt-BR',{timeZone:TZ_BR,hour:'2-digit',minute:'2-digit'}):'—';
+const brDay=d=>d.toLocaleDateString('en-CA',{timeZone:TZ_BR});
+function incCompute(){
+  const out=[],now=new Date(),tolF=INC.toleranciaFuturoMin*60000,sel=new Set(state.filtered);
+  const add=(r,tipo,o)=>out.push({tipo,grav:INC_TIPOS[tipo].grav,quadro:r.__board,card:clean(r['Card Name']),url:clean(r['Card URL']),etapa:'',pessoa:'',detalhe:'',card2:'',url2:'',...o});
+  for(const r of state.filtered){
+    const ev=new Map(r.__events.map(e=>[e.key,e])),ord=INC.ordemEtapas[r.__board]||[],fin=isFinished(r);
+    for(const e of r.__events){
+      const who=e.person||'';
+      if(e.start&&e.start>new Date(now.getTime()+tolF))add(r,'data_futura',{etapa:e.label,pessoa:who,detalhe:`Início em ${brDT(e.start)}, mas agora é ${brDT(now)}`,data:e.start});
+      if(e.end&&e.end>new Date(now.getTime()+tolF))add(r,'data_futura',{etapa:e.label,pessoa:who,detalhe:`Fim em ${brDT(e.end)}, mas agora é ${brDT(now)}`,data:e.end});
+      if(e.start&&e.end&&e.end<e.start)add(r,'fim_antes_inicio',{etapa:e.label,pessoa:who,detalhe:`Início: ${brDT(e.start)} · Fim: ${brDT(e.end)}`,data:e.start});
+      if(!e.start&&e.end)add(r,'sem_inicio',{etapa:e.label,pessoa:who,detalhe:`Conclusão em ${brDT(e.end)} sem data de início`,data:e.end});
+      if(!e.wait&&(e.start||e.end)&&!who)add(r,'sem_responsavel',{etapa:e.label,detalhe:`${e.start?'Início '+brDT(e.start):''}${e.start&&e.end?' · ':''}${e.end?'Fim '+brDT(e.end):''} sem responsável`,data:e.start||e.end});
+    }
+    ord.forEach((k,i)=>{
+      if(INC.ignoraSalto.includes(k))return;
+      const e=ev.get(k),has=e&&(e.start||e.end),lbl=(STAGE_MAP.find(s=>s.key===k)||{}).label||k;
+      const later=ord.slice(i+1).some(x=>{const y=ev.get(x);return y&&(y.start||y.end);});
+      if(later&&!has)add(r,'etapa_sem_datas',{etapa:lbl,detalhe:'Há datas em etapas seguintes, mas nenhuma nesta etapa'});
+      else if(e&&e.start&&!e.end&&(later||fin))add(r,'sem_fim',{etapa:lbl,pessoa:e.person,detalhe:`Início ${brDT(e.start)}, sem data de conclusão (card já avançou)`,data:e.start});
+      if(INC.ordemRigida[r.__board]&&i>0){const p=ev.get(ord[i-1]);if(p&&p.end&&e&&e.start&&e.start<new Date(p.end.getTime()-INC.toleranciaOrdemMin*60000)){const pl=(STAGE_MAP.find(s=>s.key===ord[i-1])||{}).label;add(r,'ordem_invertida',{etapa:lbl,pessoa:e.person,detalhe:`${lbl} começou em ${brDT(e.start)}, antes de ${pl} concluir (${brDT(p.end)})`,data:e.start});}}
+    });
+    const cur=r.__current;
+    if(!fin&&cur&&cur.def&&(cur.mode==='Produção'||cur.mode==='Validação')){
+      if(!cur.start)add(r,'etapa_atual_sem_inicio',{etapa:cur.def.label,pessoa:cur.person,detalhe:`Card está em “${cur.list}” mas ${cur.def.start} está vazio`});
+      if(cur.mode==='Produção'&&cur.end)add(r,'conclusao_na_etapa',{etapa:cur.def.label,pessoa:cur.person,detalhe:`Card em “${cur.list}” com conclusão em ${brDT(cur.end)}`,data:cur.end});
+    }
+  }
+  // sobreposição de horários (mesma pessoa, mesmo dia)
+  const g=new Map(),minD=INC.duracaoMinMin*60000,maxD=INC.maxHorasMesmoDia*3600000;
+  for(const r of state.data)for(const e of r.__events){
+    if(e.wait||!e.start||!e.end||e.end<=e.start)continue;const d=e.end-e.start;if(d<minD||d>maxD||brDay(e.start)!==brDay(e.end))continue;
+    splitPeople(e.person).forEach(p=>{const k=norm(p)+'|'+brDay(e.start);(g.get(k)||g.set(k,[]).get(k)).push({p,r,e});});
+  }
+  const minO=INC.sobreposicaoMinMin*60000;
+  g.forEach(list=>{if(list.length<2)return;list.sort((a,b)=>a.e.start-b.e.start);
+    for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length&&list[j].e.start<list[i].e.end;j++){
+      const A=list[i],B=list[j],ov=Math.min(A.e.end,B.e.end)-B.e.start;if(ov<minO)continue;
+      if(A.r===B.r&&A.e.key===B.e.key)continue;
+      if(!sel.has(A.r)&&!sel.has(B.r))continue;
+      out.push({tipo:'sobreposicao',grav:'Alta',quadro:A.r.__board,card:clean(A.r['Card Name']),url:clean(A.r['Card URL']),card2:clean(B.r['Card Name']),url2:clean(B.r['Card URL']),etapa:A.e.label===B.e.label?A.e.label:`${A.e.label} vs ${B.e.label}`,pessoa:A.p,detalhe:`Data: ${brD(A.e.start)} · Horários: ${brT(A.e.start)} | ${brT(A.e.end)} vs ${brT(B.e.start)} | ${brT(B.e.end)} (${Math.round(ov/60000)} min em comum)`,data:A.e.start});
+    }});
+  const key=x=>x.pessoa?x.pessoa:'';
+  out.forEach(x=>{if(!x.pessoa)x.pessoa='';});
+  out.sort((a,b)=>({Alta:0,Média:1,Baixa:2}[a.grav]-{Alta:0,Média:1,Baixa:2}[b.grav])||(INC_ORD[a.tipo]??9)-(INC_ORD[b.tipo]??9)||(b.data||0)-(a.data||0));
+  return out;
+}
+function renderInc(){
+  const root=el('incRoot');if(!root)return;
+  if(!state.data.length){root.innerHTML='<article class="panel"><p class="rl-hint">Carregue os dados do Trello para analisar.</p></article>';return;}
+  const all=incCompute().filter(x=>!incUI.off.has(x.tipo)),P=x=>x.pessoa||'(sem responsável)';
+  const flt=all.filter(x=>(!incUI.tipo||x.tipo===incUI.tipo)&&(!incUI.grav||x.grav===incUI.grav)&&(!incUI.pessoa||P(x)===incUI.pessoa)&&(!incUI.etapa||x.etapa===incUI.etapa));
+  const cards=new Set(all.map(x=>x.url||x.card)),total=state.filtered.length||1;
+  const byTipo=countBy(all,x=>x.tipo),cnt=Object.fromEntries(byTipo.map(([k,v])=>[k,v]));
+  const grav=g=>all.filter(x=>x.grav===g).length,pessoas=new Set(all.map(P));
+  const kpi=(l,v,s,c='')=>`<div class="${c}"><small>${l}</small><b>${v}</b><span>${s}</span></div>`;
+  const pill=g=>`<span class="pl-pill ${g==='Alta'?'pl-bad':g==='Média'?'pl-mid':'pl-none'}">${g}</span>`;
+  const tb=new Map();all.forEach(x=>{const k=P(x),o=tb.get(k)||{Alta:0,Média:0,Baixa:0,t:0};o[x.grav]++;o.t++;tb.set(k,o);});
+  const ranking=[...tb.entries()].sort((a,b)=>b[1].t-a[1].t).slice(0,12);
+  const etapas=unique(all.map(x=>x.etapa)),pes=unique(all.map(P));
+  const shown=flt.slice(0,incUI.limit);
+  const link=(t,u)=>u?`<a href="${escapeHtml(u)}" target="_blank" rel="noopener">${escapeHtml(t)}</a>`:escapeHtml(t);
+  root.innerHTML=`<article class="panel"><div class="panel-head"><div><h2>Inconsistências no Trello</h2><p>Erros de preenchimento feitos pelos colaboradores. Analisando <b>${num(state.filtered.length)}</b> cards (use os filtros acima para recortar). Horários em Brasília.</p></div></div>
+  <div class="plan-kpis">${kpi('Ocorrências',num(all.length),'no recorte',all.length?'k-bad':'k-ok')}${kpi('Cards afetados',num(cards.size),`${Math.round(100*cards.size/total)}% dos cards`)}${kpi('Colaboradores',num(pessoas.size),'com ocorrência')}${kpi('Gravidade alta',num(grav('Alta')),'corrigir primeiro',grav('Alta')?'k-bad':'k-ok')}${kpi('Média / Baixa',`${num(grav('Média'))} / ${num(grav('Baixa'))}`,'ajustes de rotina')}</div>
+  <div class="inc-chips">${Object.entries(INC_TIPOS).filter(([k])=>!incUI.off.has(k)).map(([k,v])=>`<button data-ic="${k}" class="${incUI.tipo===k?'on':''}">${v.nome} <b>${num(cnt[k]||0)}</b>${tip('inc_'+k)}</button>`).join('')}</div>
+  <details class="plan-cfg"><summary>Tipos analisados ${tip('incRegras')}</summary><div class="inc-rules">${Object.entries(INC_TIPOS).map(([k,v])=>`<label class="rl-chk"><input type="checkbox" data-ir="${k}" ${incUI.off.has(k)?'':'checked'}> ${v.nome}</label>`).join('')}</div></details></article>
+  <article class="panel plan-card"><h3>Por colaborador ${tip('incPessoa')}</h3>${ranking.length?`<div class="table-scroll"><table class="rl inc-rank"><thead><tr><th>Colaborador</th><th>Alta</th><th>Média</th><th>Baixa</th><th>Total</th></tr></thead><tbody>${ranking.map(([n,o])=>`<tr data-ip="${escapeHtml(n)}" class="${incUI.pessoa===n?'sel':''}"><td><b>${escapeHtml(n)}</b></td><td>${o.Alta||'—'}</td><td>${o['Média']||'—'}</td><td>${o.Baixa||'—'}</td><td><b>${o.t}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="rl-hint">Nenhuma ocorrência. Tudo certo no recorte atual.</p>'}</article>
+  <article class="panel plan-card"><div class="rl-bar"><h3 style="margin:0">Ocorrências (${num(flt.length)})</h3><span class="plan-sp"></span>
+  <select data-if="grav"><option value="">Gravidade: todas</option>${['Alta','Média','Baixa'].map(g=>`<option ${incUI.grav===g?'selected':''}>${g}</option>`).join('')}</select>
+  <select data-if="pessoa"><option value="">Colaborador: todos</option>${pes.map(n=>`<option ${incUI.pessoa===n?'selected':''}>${escapeHtml(n)}</option>`).join('')}</select>
+  <select data-if="etapa"><option value="">Etapa: todas</option>${etapas.map(n=>`<option ${incUI.etapa===n?'selected':''}>${escapeHtml(n)}</option>`).join('')}</select>
+  ${(incUI.tipo||incUI.grav||incUI.pessoa||incUI.etapa)?'<button class="outline-btn" data-ia="clear">Limpar filtros</button>':''}<button class="outline-btn" data-ia="csv">Exportar CSV</button></div>
+  ${shown.length?`<div class="table-scroll"><table class="rl inc-table"><thead><tr><th>Gravidade</th><th>Tipo</th><th>Card</th><th>Quadro</th><th>Etapa</th><th>Colaborador</th><th>O que está errado</th></tr></thead><tbody>${shown.map(x=>`<tr><td>${pill(x.grav)}</td><td>${INC_TIPOS[x.tipo].nome}</td><td>${link(x.card,x.url)}${x.card2?`<br><small>vs ${link(x.card2,x.url2)}</small>`:''}</td><td>${x.quadro}</td><td>${escapeHtml(x.etapa||'—')}</td><td>${escapeHtml(P(x))}</td><td>${escapeHtml(x.detalhe)}</td></tr>`).join('')}</tbody></table></div>${flt.length>shown.length?`<button class="outline-btn" data-ia="more">Mostrar mais (${num(flt.length-shown.length)} restantes)</button>`:''}`:'<p class="rl-hint">Nenhuma ocorrência neste filtro.</p>'}</article>`;
+  root._flt=flt;
+}
+function wireInc(){
+  const root=el('incRoot');
+  root.addEventListener('click',ev=>{
+    const c=ev.target.closest('[data-ic]'),p=ev.target.closest('[data-ip]'),a=ev.target.closest('[data-ia]');
+    if(ev.target.closest('.tip'))return;
+    if(c){incUI.tipo=incUI.tipo===c.dataset.ic?'':c.dataset.ic;incUI.limit=150;renderInc();}
+    else if(p){incUI.pessoa=incUI.pessoa===p.dataset.ip?'':p.dataset.ip;incUI.limit=150;renderInc();}
+    else if(a){
+      if(a.dataset.ia==='clear'){incUI.tipo=incUI.grav=incUI.pessoa=incUI.etapa='';incUI.limit=150;renderInc();}
+      else if(a.dataset.ia==='more'){incUI.limit+=300;renderInc();}
+      else if(a.dataset.ia==='csv'){const rows=(root._flt||[]).map(x=>({Gravidade:x.grav,Tipo:INC_TIPOS[x.tipo].nome,Card:x.card,'Link':x.url,'Card (2)':x.card2,Quadro:x.quadro,Etapa:x.etapa,Colaborador:x.pessoa||'(sem responsável)','O que está errado':x.detalhe}));if(!rows.length)return showToast('Nada para exportar');downloadCsv(rows,'inconsistencias_trello.csv');}
+    }
+  });
+  root.addEventListener('change',ev=>{
+    const t=ev.target;
+    if(t.dataset.if){incUI[t.dataset.if]=t.value;incUI.limit=150;renderInc();}
+    else if(t.dataset.ir){t.checked?incUI.off.delete(t.dataset.ir):incUI.off.add(t.dataset.ir);try{localStorage.setItem('incOff',JSON.stringify([...incUI.off]));}catch{}if(incUI.tipo&&incUI.off.has(incUI.tipo))incUI.tipo='';renderInc();}
+  });
+}
+
 function wireEvents(){
   el('csvFile').addEventListener('change',e=>loadCSVFile(e.target.files[0]));
   ['dragenter','dragover'].forEach(evt=>el('dropzone').addEventListener(evt,e=>{e.preventDefault();el('dropzone').classList.add('dragover')}));
@@ -1176,7 +1306,7 @@ function wireEvents(){
   el('selectAllPeople').addEventListener('click',()=>{el('productivityPeople').querySelectorAll('input').forEach(i=>i.checked=true);renderProductivity();});
   el('clearPeople').addEventListener('click',()=>{el('productivityPeople').querySelectorAll('input').forEach(i=>i.checked=false);renderProductivity();});
   el('exportProductivityData').addEventListener('click',exportProductivityData);el('exportProductivitySlide').addEventListener('click',exportProductivitySlide);
-  wireQuickRanges();wireRules();wirePlan();
+  wireQuickRanges();wireRules();wirePlan();wireInc();
   el('semSwitch').addEventListener('click',ev=>{const b=ev.target.closest('button[data-sem]');if(!b||b.dataset.sem===state.semester)return;resetFilters();loadSemester(b.dataset.sem);});
   el('toggleAvail').addEventListener('click',()=>{const p=el('availPanel');p.hidden=!p.hidden;el('toggleAvail').textContent=p.hidden?'Ver disponíveis na etapa':'Ocultar disponíveis';if(!p.hidden){renderAvail();p.scrollIntoView({behavior:'smooth',block:'nearest'});}});
   ['availStage','availLevel'].forEach(id=>el(id).addEventListener('change',()=>{if(id==='availLevel')el('availStage').dataset.n='';renderAvail();}));
